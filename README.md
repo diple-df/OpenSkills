@@ -4,7 +4,8 @@ Windows installer that sets up [OpenCode](https://opencode.ai) with a curated
 skill pack, instruction policies, and plugins.
 
 Run it once on a fresh machine, and re-run it later to pick up updates. Existing
-skills are skipped, so it is safe to run repeatedly.
+skills are skipped, so it is safe to run repeatedly — unless you answer the
+optional cleanup prompt with `Y`, which wipes the previous install first.
 
 ## Quick start
 
@@ -14,6 +15,20 @@ cd OpenSkills
 install-skills.bat
 ```
 
+The very first thing the script does is ask:
+
+```
+  Remove the previously installed skills, plugins and
+  AGENTS.md blocks first? [y/N]
+Delete previous install? [y/N]
+```
+
+Answer `N` (or press Enter, or wait 30 seconds) to keep everything and only add
+what is missing. Answer `Y` for a clean slate: every skill directory, every
+registered plugin, every local plugin folder, the TUI entries in `cli.json`, and
+the managed `AGENTS.md` blocks are removed first, then the pack installs from
+scratch. A backup is a good idea before `Y`.
+
 Restart OpenCode afterward to load the new skills and plugins.
 
 Requirements:
@@ -21,12 +36,13 @@ Requirements:
 - Windows 10 1803+ (`curl.exe` is used for downloads)
 - OpenCode in `PATH` (skills still install if it is missing)
 - Node.js and `npm` for the plugin step
+- `ffmpeg` on `PATH` and Node.js 22+ for the `brag` skill
 
 ## What gets installed
 
 ### Skills
 
-Installed into `%USERPROFILE%\.config\opencode\skills\<name>` — 29 skills, one
+Installed into `%USERPROFILE%\.config\opencode\skills\<name>` — 46 skills, one
 directory each.
 
 That is not the number the TUI shows. Plugins bring skills of their own, so the
@@ -34,11 +50,11 @@ pick-list is larger than this table:
 
 | Source | Skills |
 |--------|-------:|
-| `~/.config/opencode/skills/` (this script) | 29 |
+| `~/.config/opencode/skills/` (this script) | 46 |
 | `superpowers` plugin | 15 |
 | `@firecrawl/opencode` plugin | 12 |
 
-About 59 in total, depending on the OpenCode version.
+About 76 in total, depending on the OpenCode version.
 
 | Skill | Upstream |
 |-------|----------|
@@ -71,6 +87,23 @@ About 59 in total, depending on the OpenCode version.
 | `rea-changelog-update` | morluto/rea |
 | `rea-ci-tests-audit` | morluto/rea |
 | `rea-tool-design` | morluto/rea |
+| `brag` | latent-spaces/brag |
+| `stitch-code-to-design` | google-labs-code/stitch-skills |
+| `stitch-generate-design` | google-labs-code/stitch-skills |
+| `stitch-manage-design-system` | google-labs-code/stitch-skills |
+| `stitch-extract-design-md` | google-labs-code/stitch-skills |
+| `stitch-extract-static-html` | google-labs-code/stitch-skills |
+| `stitch-upload-to-stitch` | google-labs-code/stitch-skills |
+| `stitch-react-components` | google-labs-code/stitch-skills |
+| `stitch-react-native` | google-labs-code/stitch-skills |
+| `stitch-react-vite-dashboard` | google-labs-code/stitch-skills |
+| `stitch-remotion` | google-labs-code/stitch-skills |
+| `stitch-shadcn-ui` | google-labs-code/stitch-skills |
+| `stitch-design-md` | google-labs-code/stitch-skills |
+| `stitch-enhance-prompt` | google-labs-code/stitch-skills |
+| `stitch-site-md` | google-labs-code/stitch-skills |
+| `stitch-loop` | google-labs-code/stitch-skills |
+| `stitch-taste-design` | google-labs-code/stitch-skills |
 
 Each skill is fetched from the upstream `main` branch, and the installer verifies
 that `SKILL.md` is present before copying it into place.
@@ -80,6 +113,21 @@ body is small but the guides are fetched on demand. `ascii-art-diagrams` needs
 Python 3 for its `scripts/grid.py` and `scripts/verify.py` helpers.
 The `rea-*` skills drive REA's MCP server, so they need REA registered with the
 agent and a native analysis provider for anything beyond static inspection.
+
+`brag` turns the current project into a short launch video. It needs Node.js 22+,
+`ffmpeg` on `PATH`, and the `hyperframes` CLI (`npx hyperframes doctor`). The
+skill directory is large — about 15 MB, mostly bundled music and sound effects —
+so it is the slowest download in the pack. `brag-slim` is the same idea with no
+bundled assets; add it separately if you want the leaner variant.
+
+The `stitch-*` skills are the 16 Stitch Design Skills, flattened from Google
+Labs' three plugin bundles. Every one of them drives the **Stitch MCP server**,
+which is not installed by this script — until you register it they load but do
+nothing useful. Setup: create an API key at stitch.withgoogle.com and add
+`https://stitch.googleapis.com/mcp` to the `mcp` section of
+`~/.config/opencode/opencode.json`. They also depend on each other: for example
+`stitch-code-to-design` chains `extract-static-html`, `extract-design-md`, and
+`upload-to-stitch`, so install the whole set rather than cherry-picking.
 
 ### Instruction packs
 
@@ -173,6 +221,11 @@ plugins, and every file it writes itself is BOM-free.
 - `:plugin_add` prefers `opencode plugin add` and falls back to editing
   `opencode.json` directly when the CLI is missing or fails.
 - `:fix_bom` normalises config encoding before the plugin step.
+- `:ask_clean_previous` asks the `[y/N]` question and, on `Y`, runs
+  `:clean_previous`, which deletes the skill folders, empties the plugin arrays
+  in `opencode.json` and `cli.json`, removes local plugin directories under
+  `%USERPROFILE%\.config\opencode\plugins`, and cuts the managed `AGENTS.md`
+  blocks. Both write a temporary `.ps1` for the same `cmd` quoting reason.
 - `:plugin_add_disabled` installs a package and then records it with a `-`
   prefix, so the descriptor stays in `opencode.json` without the plugin loading.
   Its PowerShell body is written to a temporary script, because a

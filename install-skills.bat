@@ -5,6 +5,7 @@ title opencode Skills Installer
 set "OC_DIR=%USERPROFILE%\.config\opencode"
 set "SKILLS=%OC_DIR%\skills"
 set "WORK=%TEMP%\opencode-skills-install"
+set "CLEAN_PS=%WORK%\clean-previous.ps1"
 
 set "INSTALLED="
 set "SKIPPED="
@@ -48,6 +49,9 @@ if errorlevel 1 (
     goto :end
 )
 
+rem --- optional: wipe the previous pack before installing ---
+call :ask_clean_previous
+
 call :install_policy
 if errorlevel 1 goto :end
 
@@ -81,6 +85,23 @@ call :install_skill rea-analysis-optimization     morluto/rea                   
 call :install_skill rea-changelog-update          morluto/rea                      .agents/skills/rea-changelog-update
 call :install_skill rea-ci-tests-audit            morluto/rea                      .agents/skills/rea-ci-tests-audit
 call :install_skill rea-tool-design               morluto/rea                      .agents/skills/rea-tool-design
+call :install_skill brag                          latent-spaces/brag               skills/brag
+call :install_skill stitch-code-to-design         google-labs-code/stitch-skills   plugins/stitch-design/skills/code-to-design
+call :install_skill stitch-generate-design        google-labs-code/stitch-skills   plugins/stitch-design/skills/generate-design
+call :install_skill stitch-manage-design-system   google-labs-code/stitch-skills   plugins/stitch-design/skills/manage-design-system
+call :install_skill stitch-extract-design-md      google-labs-code/stitch-skills   plugins/stitch-design/skills/extract-design-md
+call :install_skill stitch-extract-static-html    google-labs-code/stitch-skills   plugins/stitch-design/skills/extract-static-html
+call :install_skill stitch-upload-to-stitch       google-labs-code/stitch-skills   plugins/stitch-design/skills/upload-to-stitch
+call :install_skill stitch-react-components       google-labs-code/stitch-skills   plugins/stitch-build/skills/react-components
+call :install_skill stitch-react-native           google-labs-code/stitch-skills   plugins/stitch-build/skills/react-native
+call :install_skill stitch-react-vite-dashboard   google-labs-code/stitch-skills   plugins/stitch-build/skills/react-vite-dashboard
+call :install_skill stitch-remotion               google-labs-code/stitch-skills   plugins/stitch-build/skills/remotion
+call :install_skill stitch-shadcn-ui              google-labs-code/stitch-skills   plugins/stitch-build/skills/shadcn-ui
+call :install_skill stitch-design-md              google-labs-code/stitch-skills   plugins/stitch-utilities/skills/design-md
+call :install_skill stitch-enhance-prompt         google-labs-code/stitch-skills   plugins/stitch-utilities/skills/enhance-prompt
+call :install_skill stitch-site-md                google-labs-code/stitch-skills   plugins/stitch-utilities/skills/site-md
+call :install_skill stitch-loop                  google-labs-code/stitch-skills   plugins/stitch-utilities/skills/stitch-loop
+call :install_skill stitch-taste-design           google-labs-code/stitch-skills   plugins/stitch-utilities/skills/taste-design
 
 rem --- plugins ---
 call :install_plugins
@@ -106,6 +127,93 @@ rd /s /q "%WORK%" 2>nul
 
 :end
 endlocal & exit /b %EXITCODE%
+
+rem ============================================================
+rem :ask_clean_previous
+rem   Ask whether to delete the previous skills, plugins and
+rem   managed AGENTS.md blocks before installing this pack.
+rem   Defaults to N, so an unattended run never destroys anything.
+rem ============================================================
+:ask_clean_previous
+echo   Remove the previously installed skills, plugins and
+echo   AGENTS.md blocks first? [y/N]
+choice /c yn /n /t 30 /d n /m "Delete previous install? [y/N] "
+if errorlevel 2 (
+    echo   [KEEP] existing skills, plugins and AGENTS.md blocks are kept
+    exit /b 0
+)
+call :clean_previous
+exit /b 0
+
+rem ============================================================
+rem :clean_previous
+rem   Delete every skill directory and every registered plugin,
+rem   then cut the OPENCODE-MANAGED blocks out of AGENTS.md.
+rem   The PowerShell body lives in a file: a "-Command" string
+rem   reaches PowerShell with quotes eaten by cmd.
+rem ============================================================
+:clean_previous
+> "%CLEAN_PS%" echo $ErrorActionPreference = 'Stop'
+>>"%CLEAN_PS%" echo $enc = New-Object System.Text.UTF8Encoding($false)
+>>"%CLEAN_PS%" echo $skills = Join-Path '%OC_DIR%' 'skills'
+>>"%CLEAN_PS%" echo $count = 0
+>>"%CLEAN_PS%" echo if (Test-Path -LiteralPath $skills) {
+>>"%CLEAN_PS%" echo   foreach ($d in @(Get-ChildItem -LiteralPath $skills -Directory)) { Remove-Item -LiteralPath $d.FullName -Recurse -Force; $count++ }
+>>"%CLEAN_PS%" echo }
+>>"%CLEAN_PS%" echo Write-Output ('REMOVED_SKILLS ' + $count)
+>>"%CLEAN_PS%" echo $cfg = Join-Path '%OC_DIR%' 'opencode.json'
+>>"%CLEAN_PS%" echo $count = 0
+>>"%CLEAN_PS%" echo if (Test-Path -LiteralPath $cfg) {
+>>"%CLEAN_PS%" echo   $c = Get-Content -LiteralPath $cfg -Raw ^| ConvertFrom-Json
+>>"%CLEAN_PS%" echo   $count = @($c.plugins).Count
+>>"%CLEAN_PS%" echo   $c.plugins = @()
+>>"%CLEAN_PS%" echo   [System.IO.File]::WriteAllText($cfg, ($c ^| ConvertTo-Json -Depth 40), $enc)
+>>"%CLEAN_PS%" echo }
+>>"%CLEAN_PS%" echo Write-Output ('REMOVED_PLUGINS ' + $count)
+>>"%CLEAN_PS%" echo $local = Join-Path '%OC_DIR%' 'plugins'
+>>"%CLEAN_PS%" echo $count = 0
+>>"%CLEAN_PS%" echo if (Test-Path -LiteralPath $local) {
+>>"%CLEAN_PS%" echo   foreach ($d in @(Get-ChildItem -LiteralPath $local -Directory)) { Remove-Item -LiteralPath $d.FullName -Recurse -Force; $count++ }
+>>"%CLEAN_PS%" echo }
+>>"%CLEAN_PS%" echo Write-Output ('REMOVED_LOCAL ' + $count)
+>>"%CLEAN_PS%" echo $cli = Join-Path '%OC_DIR%' 'cli.json'
+>>"%CLEAN_PS%" echo $count = 0
+>>"%CLEAN_PS%" echo if (Test-Path -LiteralPath $cli) {
+>>"%CLEAN_PS%" echo   $c = Get-Content -LiteralPath $cli -Raw ^| ConvertFrom-Json
+>>"%CLEAN_PS%" echo   $count = @($c.plugins).Count
+>>"%CLEAN_PS%" echo   $c.plugins = @()
+>>"%CLEAN_PS%" echo   [System.IO.File]::WriteAllText($cli, ($c ^| ConvertTo-Json -Depth 40), $enc)
+>>"%CLEAN_PS%" echo }
+>>"%CLEAN_PS%" echo Write-Output ('REMOVED_TUI ' + $count)
+>>"%CLEAN_PS%" echo $agents = Join-Path '%OC_DIR%' 'AGENTS.md'
+>>"%CLEAN_PS%" echo if (Test-Path -LiteralPath $agents) {
+>>"%CLEAN_PS%" echo   $L = [char]60
+>>"%CLEAN_PS%" echo   $B = [char]33
+>>"%CLEAN_PS%" echo   $G = [char]62
+>>"%CLEAN_PS%" echo   $D = [string][char]45 + [char]45
+>>"%CLEAN_PS%" echo   $raw = Get-Content -LiteralPath $agents -Raw
+>>"%CLEAN_PS%" echo   foreach ($name in @('OPENCODE-MANAGED-POLICY','OPENCODE-MANAGED:karpathy-skills','OPENCODE-MANAGED:rea','OPENCODE-MANAGED:shell-strategy')) {
+>>"%CLEAN_PS%" echo     $open = $L + $B + $D + ' ' + $name + ':START ' + $D + $G
+>>"%CLEAN_PS%" echo     $shut = $L + $B + $D + ' ' + $name + ':END ' + $D + $G
+>>"%CLEAN_PS%" echo     while ($true) {
+>>"%CLEAN_PS%" echo       $i = $raw.IndexOf($open, [System.StringComparison]::Ordinal)
+>>"%CLEAN_PS%" echo       if ($i -lt 0) { break }
+>>"%CLEAN_PS%" echo       $j = $raw.IndexOf($shut, $i, [System.StringComparison]::Ordinal)
+>>"%CLEAN_PS%" echo       if ($j -lt 0) { break }
+>>"%CLEAN_PS%" echo       $raw = $raw.Remove($i, ($j + $shut.Length) - $i)
+>>"%CLEAN_PS%" echo     }
+>>"%CLEAN_PS%" echo   }
+>>"%CLEAN_PS%" echo   $raw = [regex]::Replace($raw, '(\r?\n){3,}', ([Environment]::NewLine + [Environment]::NewLine))
+>>"%CLEAN_PS%" echo   [System.IO.File]::WriteAllText($agents, $raw.Trim() + [Environment]::NewLine, $enc)
+>>"%CLEAN_PS%" echo   Write-Output 'CLEANED_AGENTS'
+>>"%CLEAN_PS%" echo }
+>>"%CLEAN_PS%" echo Write-Output 'DONE'
+powershell -NoProfile -ExecutionPolicy Bypass -File "%CLEAN_PS%"
+if errorlevel 1 (
+    echo   [WARN] could not remove the previous install completely
+    set "EXITCODE=1"
+)
+exit /b 0
 
 rem ============================================================
 rem :install_policy
