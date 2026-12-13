@@ -63,13 +63,10 @@ call :install_skill stop-slop                   hardikpandya/stop-slop
 call :install_skill vercel-react-best-practices koesnuj/vercel-react-best-practices
 call :install_skill understand                  Egonex-AI/Understand-Anything    understand-anything-plugin/skills/understand
 call :install_skill design-taste-frontend        Leonxlnx/taste-skill             skills/taste-skill
-call :install_skill caveman                      JuliusBrussee/caveman            skills/caveman
 call :install_skill context-compression          muratcankoylan/Agent-Skills-for-Context-Engineering skills/context-compression
 call :install_skill prompt-engineering-patterns  wshobson/agents                  plugins/llm-application-dev/skills/prompt-engineering-patterns
-call :install_skill frontend-design              anthropics/skills                skills/frontend-design
 call :install_skill docx                         anthropics/skills                skills/docx
 call :install_skill pdf                          anthropics/skills                skills/pdf
-call :install_skill pptx                         anthropics/skills                skills/pptx
 call :install_skill xlsx                         anthropics/skills                skills/xlsx
 call :install_skill doc-coauthoring               anthropics/skills                skills/doc-coauthoring
 call :install_skill security-audit                cloudflare/security-audit-skill  skills/security-audit
@@ -79,30 +76,12 @@ call :install_skill typeui-fundamentals           bergside/typeui               
 call :install_skill modern-web-guidance           GoogleChrome/modern-web-guidance skills/modern-web-guidance
 call :install_skill ponytail                      DietrichGebert/ponytail          skills/ponytail
 call :install_skill ascii-art-diagrams            jasnell/opencode-skill-ascii-art-diagrams
-call :install_skill karpathy-guidelines           multica-ai/andrej-karpathy-skills skills/karpathy-guidelines
 call :install_skill reverse-engineer-anything     morluto/rea                      .agents/skills/reverse-engineer-anything
 call :install_skill rea-analysis-optimization     morluto/rea                      .agents/skills/rea-analysis-optimization
 call :install_skill rea-changelog-update          morluto/rea                      .agents/skills/rea-changelog-update
 call :install_skill rea-ci-tests-audit            morluto/rea                      .agents/skills/rea-ci-tests-audit
 call :install_skill rea-tool-design               morluto/rea                      .agents/skills/rea-tool-design
 call :install_skill brag                          latent-spaces/brag               skills/brag
-call :install_skill stitch-code-to-design         google-labs-code/stitch-skills   plugins/stitch-design/skills/code-to-design
-call :install_skill stitch-generate-design        google-labs-code/stitch-skills   plugins/stitch-design/skills/generate-design
-call :install_skill stitch-manage-design-system   google-labs-code/stitch-skills   plugins/stitch-design/skills/manage-design-system
-call :install_skill stitch-extract-design-md      google-labs-code/stitch-skills   plugins/stitch-design/skills/extract-design-md
-call :install_skill stitch-extract-static-html    google-labs-code/stitch-skills   plugins/stitch-design/skills/extract-static-html
-call :install_skill stitch-upload-to-stitch       google-labs-code/stitch-skills   plugins/stitch-design/skills/upload-to-stitch
-call :install_skill stitch-react-components       google-labs-code/stitch-skills   plugins/stitch-build/skills/react-components
-call :install_skill stitch-react-native           google-labs-code/stitch-skills   plugins/stitch-build/skills/react-native
-call :install_skill stitch-react-vite-dashboard   google-labs-code/stitch-skills   plugins/stitch-build/skills/react-vite-dashboard
-call :install_skill stitch-remotion               google-labs-code/stitch-skills   plugins/stitch-build/skills/remotion
-call :install_skill stitch-shadcn-ui              google-labs-code/stitch-skills   plugins/stitch-build/skills/shadcn-ui
-call :install_skill stitch-design-md              google-labs-code/stitch-skills   plugins/stitch-utilities/skills/design-md
-call :install_skill stitch-enhance-prompt         google-labs-code/stitch-skills   plugins/stitch-utilities/skills/enhance-prompt
-call :install_skill stitch-site-md                google-labs-code/stitch-skills   plugins/stitch-utilities/skills/site-md
-call :install_skill stitch-loop                  google-labs-code/stitch-skills   plugins/stitch-utilities/skills/stitch-loop
-call :install_skill stitch-taste-design           google-labs-code/stitch-skills   plugins/stitch-utilities/skills/taste-design
-
 rem --- plugins ---
 call :install_plugins
 

@@ -4,7 +4,7 @@ Windows installer that sets up [OpenCode](https://opencode.ai) with a curated
 skill pack, instruction policies, and plugins.
 
 Run it once on a fresh machine, and re-run it later to pick up updates. Existing
-skills are skipped, so it is safe to run repeatedly — unless you answer the
+skills are skipped, so it is safe to run repeatedly - unless you answer the
 optional cleanup prompt with `Y`, which wipes the previous install first.
 
 ## Quick start
@@ -42,7 +42,7 @@ Requirements:
 
 ### Skills
 
-Installed into `%USERPROFILE%\.config\opencode\skills\<name>` — 46 skills, one
+Installed into `%USERPROFILE%\.config\opencode\skills\<name>` - 26 skills, one
 directory each.
 
 That is not the number the TUI shows. Plugins bring skills of their own, so the
@@ -50,11 +50,11 @@ pick-list is larger than this table:
 
 | Source | Skills |
 |--------|-------:|
-| `~/.config/opencode/skills/` (this script) | 46 |
+| `~/.config/opencode/skills/` (this script) | 26 |
 | `superpowers` plugin | 15 |
 | `@firecrawl/opencode` plugin | 12 |
 
-About 76 in total, depending on the OpenCode version.
+About 54 in total, depending on the OpenCode version.
 
 | Skill | Upstream |
 |-------|----------|
@@ -65,13 +65,10 @@ About 76 in total, depending on the OpenCode version.
 | `vercel-react-best-practices` | koesnuj/vercel-react-best-practices |
 | `understand` | Egonex-AI/Understand-Anything |
 | `design-taste-frontend` | Leonxlnx/taste-skill |
-| `caveman` | JuliusBrussee/caveman |
 | `context-compression` | muratcankoylan/Agent-Skills-for-Context-Engineering |
 | `prompt-engineering-patterns` | wshobson/agents |
-| `frontend-design` | anthropics/skills |
 | `docx` | anthropics/skills |
 | `pdf` | anthropics/skills |
-| `pptx` | anthropics/skills |
 | `xlsx` | anthropics/skills |
 | `doc-coauthoring` | anthropics/skills |
 | `security-audit` | cloudflare/security-audit-skill |
@@ -81,29 +78,12 @@ About 76 in total, depending on the OpenCode version.
 | `modern-web-guidance` | GoogleChrome/modern-web-guidance |
 | `ponytail` | DietrichGebert/ponytail |
 | `ascii-art-diagrams` | jasnell/opencode-skill-ascii-art-diagrams |
-| `karpathy-guidelines` | multica-ai/andrej-karpathy-skills |
 | `reverse-engineer-anything` | morluto/rea |
 | `rea-analysis-optimization` | morluto/rea |
 | `rea-changelog-update` | morluto/rea |
 | `rea-ci-tests-audit` | morluto/rea |
 | `rea-tool-design` | morluto/rea |
 | `brag` | latent-spaces/brag |
-| `stitch-code-to-design` | google-labs-code/stitch-skills |
-| `stitch-generate-design` | google-labs-code/stitch-skills |
-| `stitch-manage-design-system` | google-labs-code/stitch-skills |
-| `stitch-extract-design-md` | google-labs-code/stitch-skills |
-| `stitch-extract-static-html` | google-labs-code/stitch-skills |
-| `stitch-upload-to-stitch` | google-labs-code/stitch-skills |
-| `stitch-react-components` | google-labs-code/stitch-skills |
-| `stitch-react-native` | google-labs-code/stitch-skills |
-| `stitch-react-vite-dashboard` | google-labs-code/stitch-skills |
-| `stitch-remotion` | google-labs-code/stitch-skills |
-| `stitch-shadcn-ui` | google-labs-code/stitch-skills |
-| `stitch-design-md` | google-labs-code/stitch-skills |
-| `stitch-enhance-prompt` | google-labs-code/stitch-skills |
-| `stitch-site-md` | google-labs-code/stitch-skills |
-| `stitch-loop` | google-labs-code/stitch-skills |
-| `stitch-taste-design` | google-labs-code/stitch-skills |
 
 Each skill is fetched from the upstream `main` branch, and the installer verifies
 that `SKILL.md` is present before copying it into place.
@@ -116,18 +96,19 @@ agent and a native analysis provider for anything beyond static inspection.
 
 `brag` turns the current project into a short launch video. It needs Node.js 22+,
 `ffmpeg` on `PATH`, and the `hyperframes` CLI (`npx hyperframes doctor`). The
-skill directory is large — about 15 MB, mostly bundled music and sound effects —
+skill directory is large - about 15 MB, mostly bundled music and sound effects -
 so it is the slowest download in the pack. `brag-slim` is the same idea with no
 bundled assets; add it separately if you want the leaner variant.
 
-The `stitch-*` skills are the 16 Stitch Design Skills, flattened from Google
-Labs' three plugin bundles. Every one of them drives the **Stitch MCP server**,
-which is not installed by this script — until you register it they load but do
-nothing useful. Setup: create an API key at stitch.withgoogle.com and add
-`https://stitch.googleapis.com/mcp` to the `mcp` section of
-`~/.config/opencode/opencode.json`. They also depend on each other: for example
-`stitch-code-to-design` chains `extract-static-html`, `extract-design-md`, and
-`upload-to-stitch`, so install the whole set rather than cherry-picking.
+The pack keeps one skill per job. `ponytail` covers "smallest change that works",
+so the overlapping `karpathy-guidelines` and `caveman` are not installed.
+`ppt-design-skill` owns presentations, so the generic `pptx` reader is not
+installed. `design-taste-frontend` and `unslop` cover frontend design, so the
+thinner `frontend-design` is not installed.
+
+The 16 Stitch Design Skills are not part of the pack. They only work through the
+Stitch MCP server, which this script does not register; add them yourself from
+`google-labs-code/stitch-skills` if you configure that server.
 
 ### Instruction packs
 
@@ -137,9 +118,9 @@ run, leaving your own rules untouched:
 - Global OpenCode policy (GitHub and remote-action rules, context usage)
 - Non-interactive shell strategy for headless agent sessions
 
-Karpathy guidelines and REA guidance used to be merged into `AGENTS.md`; both
-are now proper skills (`karpathy-guidelines` and the `rea-*` set) that load only
-when relevant instead of sitting in every session's context.
+Karpathy guidance used to be merged into `AGENTS.md`; it is now neither merged
+nor installed as a skill, because `ponytail` covers the same ground. The `rea-*`
+skills load only when relevant instead of sitting in every session's context.
 
 ### Plugins
 
@@ -202,7 +183,7 @@ The installer still fetches them, then adds a `-<package>` entry to
 its package installed and the descriptor in place, so a future release that
 ships a V2 definition only needs the prefix removed. To do that, change the
 plugin's line from `call :plugin_add_disabled` to `call :plugin_add` and re-run
-the script — the package is already on disk, so this costs no download.
+the script - the package is already on disk, so this costs no download.
 
 ### Config file encoding
 
