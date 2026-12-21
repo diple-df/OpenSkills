@@ -357,15 +357,20 @@ rem --- core ---
 call :plugin_add "@tarquinen/opencode-dcp"
 call :plugin_add "opencode-wakatime"
 
-rem --- sidebar / TUI ---
+rem --- sidebar order ---
+rem   The TUI builds ONE render list (packages/tui/src/plugin/context.tsx):
+rem   builtins, then every opencode.json plugin whose features.tui is true,
+rem   then the cli.json entries in file order. Entries are merged by target,
+rem   and a merge keeps the FIRST position, so a package listed in both
+rem   files renders where opencode.json put it.
+rem   Consequence: opencode.json widgets always render above cli.json ones.
+rem   quota and skills-tui both ship a server half, but only quota needs it,
+rem   so skills-tui moves to cli.json (:plugin_remove drops the old entry)
+rem   and lands at the bottom of the list. quota has to stay in
+rem   opencode.json and therefore renders first, above the cli.json block.
+rem   The rest of the order is exact because it is the cli.json order.
 call :plugin_add "opencode-skills-tui"
-
-rem --- TUI widgets ---
-rem   Widgets that ship a server entrypoint are enabled here. Pure "./tui"
-rem   packages are enabled by :cs_enable, which writes them into cli.json.
-rem   Every widget in that list costs one npm resolution at TUI startup,
-rem   so the list is short on purpose: a long one makes "Loading plugins..."
-rem   sit for a minute.
+call :plugin_remove "opencode-skills-tui"
 call :cs_enable
 call :plugin_add "opencode-retitle"
 call :plugin_add "@slkiser/opencode-quota"
@@ -412,30 +417,34 @@ rem ============================================================
 rem :cs_enable
 rem   OpenCode loads TUI-only plugins from cli.json, so the pure
 rem   "./tui" packages cannot be added with "opencode plugin add".
+rem   This does not only append: it rewrites cli.json so these
+rem   packages sit in exactly the order listed, which is the order
+rem   they render in the sidebar. Entries not in the list keep
+rem   their relative order and stay in front.
 rem   The list is deliberately short: reconciliation resolves every
 rem   entry at startup, and each resolution costs seconds.
 rem ============================================================
 :cs_enable
 set "CS_ENABLE_PS=%WORK%\cs-enable.ps1"
 > "%CS_ENABLE_PS%" echo $p = Join-Path '%OC_DIR%' 'cli.json';
->>"%CS_ENABLE_PS%" echo $want = @('@streetturtle/opencode-current-model','@streetturtle/opencode-current-prompt','@streetturtle/opencode-session-tokens','opencode-plugin-session-token-summary');
+>>"%CS_ENABLE_PS%" echo $want = @('@streetturtle/opencode-current-model','@streetturtle/opencode-current-prompt','@streetturtle/opencode-session-tokens','opencode-plugin-session-token-summary','opencode-skills-tui');
 >>"%CS_ENABLE_PS%" echo if (Test-Path -LiteralPath $p) { $c = Get-Content -LiteralPath $p -Raw ^| ConvertFrom-Json } else { $c = [pscustomobject]@{ '$schema' = 'https://opencode.ai/v2/cli.json' } };
 >>"%CS_ENABLE_PS%" echo if (-not $c.PSObject.Properties['plugins']) { $c ^| Add-Member -NotePropertyName plugins -NotePropertyValue @() -Force };
->>"%CS_ENABLE_PS%" echo $added = @();
->>"%CS_ENABLE_PS%" echo foreach ($spec in $want) {
->>"%CS_ENABLE_PS%" echo   $listed = @($c.plugins ^| ForEach-Object { if ($_ -is [string]) { $_ } else { $_.package } });
->>"%CS_ENABLE_PS%" echo   if ($listed -contains $spec) { Write-Output ('SKIP ' + $spec); continue };
->>"%CS_ENABLE_PS%" echo   $c.plugins = @($c.plugins) + $spec;
->>"%CS_ENABLE_PS%" echo   $added += $spec;
->>"%CS_ENABLE_PS%" echo   Write-Output ('ADDED ' + $spec);
->>"%CS_ENABLE_PS%" echo }
->>"%CS_ENABLE_PS%" echo if ($added.Count -gt 0) {
->>"%CS_ENABLE_PS%" echo   $enc = New-Object System.Text.UTF8Encoding($false);
->>"%CS_ENABLE_PS%" echo   [System.IO.File]::WriteAllText($p, ($c ^| ConvertTo-Json -Depth 20), $enc);
->>"%CS_ENABLE_PS%" echo }
+>>"%CS_ENABLE_PS%" echo function Base([string]$s) { $t = $s; if ($t.StartsWith('-')) { $t = $t.Substring(1) }; if ($t.StartsWith('./') -or $t.StartsWith('/') -or $t.StartsWith('~')) { return $t }; $i = $t.IndexOf('@', 1); if ($i -gt 0) { $t = $t.Substring(0, $i) }; return $t };
+>>"%CS_ENABLE_PS%" echo $base = @($want ^| ForEach-Object { Base $_ });
+>>"%CS_ENABLE_PS%" echo $others = @();
+>>"%CS_ENABLE_PS%" echo foreach ($e in @($c.plugins)) { $n = if ($e -is [string]) { $e } else { $e.package }; if ($base -contains (Base $n)) { continue }; $others += $e };
+>>"%CS_ENABLE_PS%" echo $next = @($others) + @($want);
+>>"%CS_ENABLE_PS%" echo $old = (@($c.plugins) ^| ForEach-Object { if ($_ -is [string]) { $_ } else { $_.package } }) -join ';';
+>>"%CS_ENABLE_PS%" echo $new = (@($next) ^| ForEach-Object { if ($_ -is [string]) { $_ } else { $_.package } }) -join ';';
+>>"%CS_ENABLE_PS%" echo if ($old -eq $new) { Write-Output 'SKIP'; exit 0 };
+>>"%CS_ENABLE_PS%" echo $c.plugins = $next;
+>>"%CS_ENABLE_PS%" echo $enc = New-Object System.Text.UTF8Encoding($false);
+>>"%CS_ENABLE_PS%" echo [System.IO.File]::WriteAllText($p, ($c ^| ConvertTo-Json -Depth 20), $enc);
+>>"%CS_ENABLE_PS%" echo Write-Output 'ORDERED';
 powershell -NoProfile -ExecutionPolicy Bypass -File "%CS_ENABLE_PS%"
 if errorlevel 1 (
-    echo   [WARN] could not enable the TUI plugins in cli.json
+    echo   [WARN] could not order the TUI plugins in cli.json
     set "EXITCODE=1"
 )
 exit /b 0
@@ -509,6 +518,40 @@ if not defined DPS_OUT (
     exit /b 0
 )
 echo   [OK] %DSPEC%: !DPS_OUT!
+exit /b 0
+
+rem ============================================================
+rem :plugin_remove  "spec"
+rem   Drop "spec" and its "-spec" form from opencode.json, so the
+rem   package is declared in one file only. TUI widgets belong in
+rem   cli.json: an entry present in both files is merged by target
+rem   and keeps the opencode.json position, which would drag it to
+rem   the wrong place in the sidebar.
+rem ============================================================
+:plugin_remove
+set "RSPEC=%~1"
+set "RPS_FILE=%WORK%\plugin-remove.ps1"
+> "%RPS_FILE%" echo param([string]$Target)
+>>"%RPS_FILE%" echo $ErrorActionPreference = 'Stop'
+>>"%RPS_FILE%" echo $spec = '-' + $Target
+>>"%RPS_FILE%" echo $p = Join-Path '%OC_DIR%' 'opencode.json'
+>>"%RPS_FILE%" echo if (-not (Test-Path -LiteralPath $p)) { Write-Output 'ABSENT'; exit 0 }
+>>"%RPS_FILE%" echo $c = Get-Content -LiteralPath $p -Raw ^| ConvertFrom-Json
+>>"%RPS_FILE%" echo $entries = @($c.plugins)
+>>"%RPS_FILE%" echo $keep = @($entries ^| Where-Object { $n = if ($_ -is [string]) { $_ } else { $_.package }; $n -ne $Target -and $n -ne $spec })
+>>"%RPS_FILE%" echo if ($keep.Count -eq $entries.Count) { Write-Output 'SKIP'; exit 0 }
+>>"%RPS_FILE%" echo $c.plugins = @($keep)
+>>"%RPS_FILE%" echo $enc = New-Object System.Text.UTF8Encoding($false)
+>>"%RPS_FILE%" echo [System.IO.File]::WriteAllText($p, ($c ^| ConvertTo-Json -Depth 32), $enc)
+>>"%RPS_FILE%" echo Write-Output 'REMOVED'
+set "RPS_OUT="
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%RPS_FILE%" -Target "%RSPEC%" 2^>nul`) do set "RPS_OUT=%%a"
+if not defined RPS_OUT (
+    echo   [WARN] could not remove %RSPEC% from opencode.json
+    set "EXITCODE=1"
+    exit /b 0
+)
+echo   [OK] %RSPEC%: !RPS_OUT!
 exit /b 0
 
 rem ============================================================

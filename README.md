@@ -137,7 +137,6 @@ Registered through `opencode plugin add`, which writes the global
 | `superpowers` | planning, TDD, debugging, and review workflow skills (local path) |
 | `@tarquinen/opencode-dcp` | dynamic context pruning |
 | `opencode-wakatime` | WakaTime activity tracking |
-| `opencode-skills-tui` | skills sidebar with loaded state, `SKILL.md` preview, `@` insert |
 | `opencode-retitle` | `/retitle` renames the current session from the transcript |
 | `@slkiser/opencode-quota` | `/quota` panel for Claude, Codex, Copilot, Cursor, Gemini, OpenRouter, Kimi and Go |
 | `@atonev/opencode-short-term-memory` | structured session memory that survives compaction |
@@ -153,18 +152,29 @@ TUI-only sidebar widgets live in `cli.json`, not `opencode.json`:
 | `@streetturtle/opencode-current-prompt` | prompt token count in the status line |
 | `@streetturtle/opencode-session-tokens` | running token count for the session |
 | `opencode-plugin-session-token-summary` | token breakdown panel: input, output, reasoning, cache read/write, cache hit ratio, turns, cost per session and subagent |
+| `opencode-skills-tui` | skills sidebar with loaded state, `SKILL.md` preview, `@` insert |
 
-Four widgets, on purpose. Every npm package in `cli.json` costs one npm registry
+Five widgets, on purpose. Every npm package in `cli.json` costs one npm registry
 resolution at TUI start, and a full list of eleven pushed `Loading plugins...`
 past a minute on a normal machine. If you want more, add the package to the
 `$want` list inside `:cs_enable` and re-run the script; drop any you stop
 reading by deleting its line there and from `cli.json`.
 
-Order matters too. Every widget here claims `append: sidebar.content`, and
-claims at the same anchor render in plugin enable order, so the order of these
-lines in `cli.json` is the order you see them. Reordering is just reordering
-that array, but the TUI reads `cli.json` at start, so a reorder lands on the
-next launch.
+Order matters too, and it has a trap. The TUI builds one render list: builtins,
+then every plugin declared in `opencode.json` that ships a `./tui` entry, then
+the `cli.json` entries in file order. Entries are merged by package name, and a
+merge keeps the first position, so a package listed in both files renders where
+`opencode.json` put it. Consequence: anything in `opencode.json` sits above the
+whole `cli.json` block, no matter what order you write.
+
+That is why `opencode-skills-tui` is added and then removed from
+`opencode.json` by the script. Its server half is a deliberate no-op, so it does
+not need to be there, and moving it to the end of `cli.json` is the only way to
+get it at the bottom of the sidebar. `@slkiser/opencode-quota` genuinely needs
+its server half, so it stays in `opencode.json` and therefore renders first.
+The order you get is quota, then model, prompt, session tokens, token summary,
+skills. Reordering within a file is just reordering that array, but the TUI
+reads the config at start, so a change lands on the next launch.
 
 Two plugins install differently:
 
@@ -172,8 +182,8 @@ Two plugins install differently:
   `%USERPROFILE%\.config\opencode\node_modules` and registered by path, because
   the CLI only accepts npm and Git specs.
 - The `@streetturtle/*` widgets ship only a `./tui` entry, so they go into the
-  same `cli.json` `plugins` array. One label, `:cs_enable`, appends every TUI
-  descriptor and skips any that are already listed.
+  same `cli.json` `plugins` array. One label, `:cs_enable`, rewrites that array
+  into the exact order it lists, keeping any foreign entries in front.
 
 `opencode-see-image` is a no-op once the active model can already accept image
 input. `context-mode` needs Node.js 24.15+ and Git for Windows, because it runs
@@ -242,7 +252,7 @@ resolved against the npm registry before the terminal UI finishes starting, and
 `npm view` costs 2-6 seconds per package on this machine even though the
 registry itself answers in under a second. Eleven widgets meant roughly forty
 seconds of `Loading plugins...` on every launch. That is why the widget list is
-down to two and why the cost is documented at the `:cs_enable` list.
+down to five and why the cost is documented at the `:cs_enable` list.
 
 `opencode.db` also grows with every session. At 365 MB the server spends seconds
 reading it before the first prompt appears. `VACUUM` compacts it without losing
