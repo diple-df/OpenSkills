@@ -154,9 +154,10 @@ TUI-only sidebar widgets live in `cli.json`, not `opencode.json`:
 | `@streetturtle/opencode-current-model` | model name in the status line |
 | `@streetturtle/opencode-context-progress` | context usage bar against the model limit |
 | `@streetturtle/opencode-session-tokens` | running token count for the session |
+| `opencode-plugin-session-token-summary` | token breakdown panel: input, output, reasoning, cache read/write, cache hit ratio, turns, cost per session and subagent |
 | `@streetturtle/opencode-open-in` | open the current file in an external editor |
 
-Four widgets, on purpose. Every npm package in `cli.json` costs one npm registry
+Five widgets, on purpose. Every npm package in `cli.json` costs one npm registry
 resolution at TUI start, and a full list of eleven pushed `Loading plugins...`
 past a minute on a normal machine. If you want more, add the package to the
 `$want` list inside `:cs_enable` and re-run the script; drop any you stop
