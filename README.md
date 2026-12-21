@@ -147,7 +147,6 @@ Registered through `opencode plugin add`, which writes the global
 | `@firecrawl/opencode` | Firecrawl developer index, Alexandria data, CLI skills |
 | `opencode-see-image` | routes images to a vision model for non-vision models |
 | `context-mode` | keeps tool output in a local SQLite index instead of the context window |
-| `@bastiangx/opencode-unmoji` | strips emoji from agent replies and markdown writes |
 
 TUI-only sidebar widgets live in `cli.json`, not `opencode.json`:
 
@@ -196,10 +195,15 @@ an `effect` or a `setup` function. Each of the following publishes a bare async
 function at its npm `latest`, so it fails to load with `Plugin must export a
 default definition with an id and an effect or setup function`:
 
+- `@bastiangx/opencode-unmoji`
 - `opencode-mermaid-renderer`
 - `@franlol/opencode-md-table-formatter`
 - `@spoons-and-mirrors/subtask2`
 - `opencode-zellij-namer`
+
+`@bastiangx/opencode-unmoji` is the surprising one: its bundle ends
+`export { G0 as default }` with `var P7 = async (arg, opts) => ...` and
+`G0 = P7`, so the default is a plain async function, not an object.
 
 The installer still fetches them, then adds a `-<package>` entry to
 `opencode.json`. The `-` prefix excludes the plugin from loading while keeping
@@ -232,6 +236,18 @@ daemon with no agent-facing plugin, and the second duplicates the native
 without fighting: the first keeps tool output out of the window, the second
 prunes what is already inside it, the third keeps decisions across compaction.
 
+### Filmcraft MCP and startup time
+
+A local MCP server declared in the global `opencode.json` is started once per
+working directory OpenCode knows about, so a single `filmcraft` entry cost four
+`node` processes and 6-12 seconds of connect time per launch on this machine.
+Set `"enabled": false` there and enable it in the project that needs it, or keep
+it off until you use it.
+
+`opencode.db` also grows with every session. At 365 MB the server spends seconds
+reading it before the first prompt appears. `VACUUM` compacts it without losing
+history.
+
 ### Config file encoding
 
 OpenCode writes `opencode.json` with a UTF-8 BOM and then refuses to parse a
@@ -258,6 +274,10 @@ plugins, and every file it writes itself is BOM-free.
   prefix, so the descriptor stays in `opencode.json` without the plugin loading.
   Its PowerShell body is written to a temporary script, because a
   `powershell -Command` string loses quotes on the way through `cmd`.
+- `:verify_config` reads `opencode.json`, `cli.json` and the skills folder back
+  at the end and prints how many plugins are enabled and disabled. A run that
+  dies part way through can leave both arrays empty while every package is
+  already in the cache, and the summary alone would not show it.
 - A summary at the end lists what was installed, skipped, and failed, and the
   script exits with `0` on success or `1` when a step failed.
 

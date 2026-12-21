@@ -95,6 +95,7 @@ echo ============================================
 if defined INSTALLED echo   Installed:!INSTALLED!
 if defined SKIPPED  echo   Skipped  :!SKIPPED!
 if defined FAILED   echo   Failed   :!FAILED!
+call :verify_config
 echo.
 echo   Restart opencode to load the new skills and plugins.
 echo   Verify plugins with: opencode plugin list
@@ -104,6 +105,33 @@ rd /s /q "%WORK%" 2>nul
 
 :end
 endlocal & exit /b %EXITCODE%
+
+rem ============================================================
+rem :verify_config
+rem   Read back opencode.json and cli.json. A run that dies part way
+rem   through can leave the plugin arrays empty while every package
+rem   sits in the cache, so report the count instead of guessing.
+rem ============================================================
+:verify_config
+set "VC_PS=%WORK%\verify-config.ps1"
+> "%VC_PS%" echo $ErrorActionPreference = 'Stop'
+>>"%VC_PS%" echo foreach ($n in @('opencode.json','cli.json')) {
+>>"%VC_PS%" echo   $p = Join-Path '%OC_DIR%' $n
+>>"%VC_PS%" echo   if (-not (Test-Path -LiteralPath $p)) { Write-Output ('CONFIG ' + $n + ': missing'); continue }
+>>"%VC_PS%" echo   try { $c = Get-Content -LiteralPath $p -Raw ^| ConvertFrom-Json } catch { Write-Output ('CONFIG ' + $n + ': unreadable'); continue }
+>>"%VC_PS%" echo   $list = @($c.plugins ^| ForEach-Object { if ($_ -is [string]) { $_ } else { $_.package } })
+>>"%VC_PS%" echo   $on = @($list ^| Where-Object { $_ -notlike '-*' }).Count
+>>"%VC_PS%" echo   $off = @($list ^| Where-Object { $_ -like '-*' }).Count
+>>"%VC_PS%" echo   Write-Output ('CONFIG ' + $n + ': ' + $on + ' enabled, ' + $off + ' disabled')
+>>"%VC_PS%" echo }
+>>"%VC_PS%" echo $s = Join-Path '%OC_DIR%' 'skills'
+>>"%VC_PS%" echo if (Test-Path -LiteralPath $s) { Write-Output ('CONFIG skills: ' + @(Get-ChildItem -LiteralPath $s -Directory).Count) }
+powershell -NoProfile -ExecutionPolicy Bypass -File "%VC_PS%"
+if errorlevel 1 (
+    echo   [WARN] could not read the config back
+    exit /b 0
+)
+exit /b 0
 
 rem ============================================================
 rem :ask_clean_previous
@@ -331,16 +359,16 @@ call :plugin_add "@atonev/opencode-short-term-memory"
 call :plugin_add "@firecrawl/opencode"
 call :plugin_add "opencode-see-image"
 call :plugin_add "context-mode"
-call :plugin_add "@bastiangx/opencode-unmoji"
 
 rem --- installed but disabled on purpose ---
-rem   These four export a bare async function as their default, which OpenCode 2
+rem   These five export a bare async function as their default, which OpenCode 2
 rem   rejects: "Plugin must export a default definition with an id and an effect
 rem   or setup function". Installing them keeps the package on disk and a "-"
 rem   entry in opencode.json, so they never load. Re-check with
 rem   "opencode plugin check" or by reading the upstream READMEs; once a release
 rem   ships a V2 definition, change the line from :plugin_add_disabled to
 rem   :plugin_add and re-run this script.
+call :plugin_add_disabled "@bastiangx/opencode-unmoji"
 call :plugin_add_disabled "opencode-mermaid-renderer"
 call :plugin_add_disabled "@franlol/opencode-md-table-formatter"
 call :plugin_add_disabled "@spoons-and-mirrors/subtask2"
