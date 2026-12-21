@@ -138,9 +138,7 @@ Registered through `opencode plugin add`, which writes the global
 | `@tarquinen/opencode-dcp` | dynamic context pruning |
 | `opencode-wakatime` | WakaTime activity tracking |
 | `opencode-skills-tui` | skills sidebar with loaded state, `SKILL.md` preview, `@` insert |
-| `opencode-dir-tree-tui` | file tree sidebar with Git status and ignore rules |
 | `opencode-retitle` | `/retitle` renames the current session from the transcript |
-| `opencode-usage-monitor` | provider quota sidebar for OpenAI and Z.AI |
 | `@slkiser/opencode-quota` | `/quota` panel for Claude, Codex, Copilot, Cursor, Gemini, OpenRouter, Kimi and Go |
 | `@atonev/opencode-short-term-memory` | structured session memory that survives compaction |
 | `@firecrawl/opencode` | Firecrawl developer index, Alexandria data, CLI skills |
@@ -154,9 +152,8 @@ TUI-only sidebar widgets live in `cli.json`, not `opencode.json`:
 | `@streetturtle/opencode-current-model` | model name in the status line |
 | `@streetturtle/opencode-session-tokens` | running token count for the session |
 | `opencode-plugin-session-token-summary` | token breakdown panel: input, output, reasoning, cache read/write, cache hit ratio, turns, cost per session and subagent |
-| `@streetturtle/opencode-open-in` | open the current file in an external editor |
 
-Four widgets, on purpose. Every npm package in `cli.json` costs one npm registry
+Three widgets, on purpose. Every npm package in `cli.json` costs one npm registry
 resolution at TUI start, and a full list of eleven pushed `Loading plugins...`
 past a minute on a normal machine. If you want more, add the package to the
 `$want` list inside `:cs_enable` and re-run the script; drop any you stop
