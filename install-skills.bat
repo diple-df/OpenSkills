@@ -60,6 +60,8 @@ call :install_skill skill-creator               anthropics/skills               
 call :install_skill webapp-testing              anthropics/skills                skills/webapp-testing
 call :install_skill cloudflare                  cloudflare/skills                skills/cloudflare
 call :install_skill stop-slop                   hardikpandya/stop-slop
+call :install_skill human-writing                codemistake/human-writing
+call :install_skill humanizer                    blader/humanizer
 call :install_skill vercel-react-best-practices koesnuj/vercel-react-best-practices
 call :install_skill understand                  Egonex-AI/Understand-Anything    understand-anything-plugin/skills/understand
 call :install_skill design-taste-frontend        Leonxlnx/taste-skill             skills/taste-skill
@@ -77,10 +79,6 @@ call :install_skill modern-web-guidance           GoogleChrome/modern-web-guidan
 call :install_skill ponytail                      DietrichGebert/ponytail          skills/ponytail
 call :install_skill ascii-art-diagrams            jasnell/opencode-skill-ascii-art-diagrams
 call :install_skill reverse-engineer-anything     morluto/rea                      .agents/skills/reverse-engineer-anything
-call :install_skill rea-analysis-optimization     morluto/rea                      .agents/skills/rea-analysis-optimization
-call :install_skill rea-changelog-update          morluto/rea                      .agents/skills/rea-changelog-update
-call :install_skill rea-ci-tests-audit            morluto/rea                      .agents/skills/rea-ci-tests-audit
-call :install_skill rea-tool-design               morluto/rea                      .agents/skills/rea-tool-design
 call :install_skill brag                          latent-spaces/brag               skills/brag
 rem --- plugins ---
 call :install_plugins
@@ -321,24 +319,32 @@ call :plugin_add "opencode-skills-tui"
 call :plugin_add "opencode-dir-tree-tui"
 call :install_cache_stats
 
+rem --- TUI widgets ---
+rem   Widgets that ship a server entrypoint are enabled here. Pure "./tui"
+rem   packages are enabled by :cs_enable, which writes them into cli.json.
+call :plugin_add "opencode-retitle"
+call :plugin_add "opencode-usage-monitor"
+call :plugin_add "@slkiser/opencode-quota"
+
 rem --- context and search ---
 call :plugin_add "@atonev/opencode-short-term-memory"
 call :plugin_add "@firecrawl/opencode"
 call :plugin_add "opencode-see-image"
+call :plugin_add "context-mode"
+call :plugin_add "@bastiangx/opencode-unmoji"
 
 rem --- installed but disabled on purpose ---
-rem   These six export a bare async function as their default, which OpenCode 2
+rem   These four export a bare async function as their default, which OpenCode 2
 rem   rejects: "Plugin must export a default definition with an id and an effect
 rem   or setup function". Installing them keeps the package on disk and a "-"
 rem   entry in opencode.json, so they never load. Re-check with
 rem   "opencode plugin check" or by reading the upstream READMEs; once a release
-rem   ships a V2 definition, delete the "-" prefix here and re-run this script.
-call :plugin_add_disabled "opencode-pty"
+rem   ships a V2 definition, change the line from :plugin_add_disabled to
+rem   :plugin_add and re-run this script.
 call :plugin_add_disabled "opencode-mermaid-renderer"
 call :plugin_add_disabled "@franlol/opencode-md-table-formatter"
 call :plugin_add_disabled "@spoons-and-mirrors/subtask2"
 call :plugin_add_disabled "opencode-zellij-namer"
-call :plugin_add_disabled "opencode-websearch-cited"
 
 exit /b 0
 
@@ -412,7 +418,7 @@ set "INSTALLED=!INSTALLED! cache-stats"
 :cs_enable
 set "CS_ENABLE_PS=%WORK%\cs-enable.ps1"
 > "%CS_ENABLE_PS%" echo $p = Join-Path '%OC_DIR%' 'cli.json';
->>"%CS_ENABLE_PS%" echo $want = @('./plugins/cache-stats','@streetturtle/opencode-current-model','@streetturtle/opencode-current-prompt');
+>>"%CS_ENABLE_PS%" echo $want = @('./plugins/cache-stats','@streetturtle/opencode-current-model','@streetturtle/opencode-current-prompt','@streetturtle/opencode-context-progress','@streetturtle/opencode-recap','@streetturtle/opencode-session-tokens','@streetturtle/opencode-open-in','opencode-plugin-session-token-summary','oc-plugin-rainbow','opencode-bytheway','@ishaksebsib/opencode-tree','@skwid138/opencode-tui');
 >>"%CS_ENABLE_PS%" echo if (Test-Path -LiteralPath $p) { $c = Get-Content -LiteralPath $p -Raw ^| ConvertFrom-Json } else { $c = [pscustomobject]@{ '$schema' = 'https://opencode.ai/v2/cli.json' } };
 >>"%CS_ENABLE_PS%" echo if (-not $c.PSObject.Properties['plugins']) { $c ^| Add-Member -NotePropertyName plugins -NotePropertyValue @() -Force };
 >>"%CS_ENABLE_PS%" echo $added = @();

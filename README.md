@@ -42,7 +42,7 @@ Requirements:
 
 ### Skills
 
-Installed into `%USERPROFILE%\.config\opencode\skills\<name>` - 26 skills, one
+Installed into `%USERPROFILE%\.config\opencode\skills\<name>` - 24 skills, one
 directory each.
 
 That is not the number the TUI shows. Plugins bring skills of their own, so the
@@ -50,11 +50,11 @@ pick-list is larger than this table:
 
 | Source | Skills |
 |--------|-------:|
-| `~/.config/opencode/skills/` (this script) | 26 |
+| `~/.config/opencode/skills/` (this script) | 24 |
 | `superpowers` plugin | 15 |
 | `@firecrawl/opencode` plugin | 12 |
 
-About 54 in total, depending on the OpenCode version.
+About 51 in total, depending on the OpenCode version.
 
 | Skill | Upstream |
 |-------|----------|
@@ -62,6 +62,8 @@ About 54 in total, depending on the OpenCode version.
 | `webapp-testing` | anthropics/skills |
 | `cloudflare` | cloudflare/skills |
 | `stop-slop` | hardikpandya/stop-slop |
+| `human-writing` | codemistake/human-writing |
+| `humanizer` | blader/humanizer |
 | `vercel-react-best-practices` | koesnuj/vercel-react-best-practices |
 | `understand` | Egonex-AI/Understand-Anything |
 | `design-taste-frontend` | Leonxlnx/taste-skill |
@@ -79,10 +81,6 @@ About 54 in total, depending on the OpenCode version.
 | `ponytail` | DietrichGebert/ponytail |
 | `ascii-art-diagrams` | jasnell/opencode-skill-ascii-art-diagrams |
 | `reverse-engineer-anything` | morluto/rea |
-| `rea-analysis-optimization` | morluto/rea |
-| `rea-changelog-update` | morluto/rea |
-| `rea-ci-tests-audit` | morluto/rea |
-| `rea-tool-design` | morluto/rea |
 | `brag` | latent-spaces/brag |
 
 Each skill is fetched from the upstream `main` branch, and the installer verifies
@@ -91,8 +89,16 @@ that `SKILL.md` is present before copying it into place.
 `modern-web-guidance` runs `npx modern-web-guidance` at query time, so the skill
 body is small but the guides are fetched on demand. `ascii-art-diagrams` needs
 Python 3 for its `scripts/grid.py` and `scripts/verify.py` helpers.
-The `rea-*` skills drive REA's MCP server, so they need REA registered with the
-agent and a native analysis provider for anything beyond static inspection.
+`reverse-engineer-anything` drives REA's MCP server, so it needs REA registered
+with the agent and a native analysis provider for anything beyond static
+inspection. The other four `rea-*` skills cover maintaining REA itself
+(changelog writing, CI audits, provider tuning, tool contracts) and are not part
+of the pack - pull them from `morluto/rea` if you contribute upstream.
+
+The three prose skills split by job. `stop-slop` removes generic AI phrasing,
+`human-writing` is Russian-first and rewrites reader-facing text,
+`humanizer` does the same for English against the 26 documented AI tells. Load
+one of them per task instead of stacking all three.
 
 `brag` turns the current project into a short launch video. It needs Node.js 22+,
 `ffmpeg` on `PATH`, and the `hyperframes` CLI (`npx hyperframes doctor`). The
@@ -119,8 +125,7 @@ run, leaving your own rules untouched:
 - Non-interactive shell strategy for headless agent sessions
 
 Karpathy guidance used to be merged into `AGENTS.md`; it is now neither merged
-nor installed as a skill, because `ponytail` covers the same ground. The `rea-*`
-skills load only when relevant instead of sitting in every session's context.
+nor installed as a skill, because `ponytail` covers the same ground.
 
 ### Plugins
 
@@ -135,19 +140,36 @@ Registered through `opencode plugin add`, which writes the global
 | `opencode-skills-tui` | skills sidebar with loaded state, `SKILL.md` preview, `@` insert |
 | `opencode-dir-tree-tui` | file tree sidebar with Git status and ignore rules |
 | `cache-stats` | cache hit rate, token split, and cost per session and subagent |
+| `opencode-retitle` | `/retitle` renames the current session from the transcript |
+| `opencode-usage-monitor` | provider quota sidebar for OpenAI and Z.AI |
+| `@slkiser/opencode-quota` | `/quota` panel for Claude, Codex, Copilot, Cursor, Gemini, OpenRouter, Kimi and Go |
 | `@atonev/opencode-short-term-memory` | structured session memory that survives compaction |
 | `@firecrawl/opencode` | Firecrawl developer index, Alexandria data, CLI skills |
 | `opencode-see-image` | routes images to a vision model for non-vision models |
+| `context-mode` | keeps tool output in a local SQLite index instead of the context window |
+| `@bastiangx/opencode-unmoji` | strips emoji from agent replies and markdown writes |
 
-Two more are TUI-only sidebar widgets. They are not in the table above because
-they live in `cli.json`, not `opencode.json`:
+TUI-only sidebar widgets live in `cli.json`, not `opencode.json`:
 
 | Sidebar widget | Purpose |
 |----------------|---------|
 | `@streetturtle/opencode-current-model` | current model and provider; click to open the model picker |
 | `@streetturtle/opencode-current-prompt` | keeps the latest user prompt visible while you read the reply |
+| `@streetturtle/opencode-context-progress` | context usage bar against the model limit |
+| `@streetturtle/opencode-recap` | one-line recap of what the session is doing |
+| `@streetturtle/opencode-session-tokens` | running token count for the session |
+| `@streetturtle/opencode-open-in` | opens the working directory in an external editor |
+| `opencode-plugin-session-token-summary` | per-session token summary |
+| `oc-plugin-rainbow` | animated rainbow post-processing in the TUI |
+| `opencode-bytheway` | `/btw` side conversations that do not disturb the main thread |
+| `@ishaksebsib/opencode-tree` | `/tree` view of branched conversations |
+| `@skwid138/opencode-tui` | custom ASCII logo for the home screen |
 
-Two plugins install differently:
+That is eleven widgets in one sidebar row. Footer status slots are limited, so
+after a restart remove the ones you do not read - they are independent, and
+deleting an entry from `cli.json` is enough.
+
+Three plugins install differently:
 
 - `superpowers` is an npm package installed into
   `%USERPROFILE%\.config\opencode\node_modules` and registered by path, because
@@ -156,13 +178,16 @@ Two plugins install differently:
   installer copies its plugin directory to
   `%USERPROFILE%\.config\opencode\plugins\cache-stats` and enables it in
   `cli.json`, which is where TUI-only plugins must live.
-- `@streetturtle/opencode-current-model` and
-  `@streetturtle/opencode-current-prompt` ship only a `./tui` entry, so they go
-  into the same `cli.json` `plugins` array. One label, `:cs_enable`, appends all
-  three TUI descriptors and skips any that are already listed.
+- The `@streetturtle/*` widgets, `oc-plugin-rainbow`, `opencode-bytheway`,
+  `opencode-plugin-session-token-summary`, `@ishaksebsib/opencode-tree` and
+  `@skwid138/opencode-tui` ship only a `./tui` entry, so they go into the same
+  `cli.json` `plugins` array. One label, `:cs_enable`, appends every TUI
+  descriptor and skips any that are already listed.
 
 `opencode-see-image` is a no-op once the active model can already accept image
-input.
+input. `context-mode` needs Node.js 24.15+ and Git for Windows, because it runs
+sandboxed commands through Git Bash; it is free and local, and its paid hosted
+Gateway is a separate product the installer never touches.
 
 ### Plugins installed but switched off
 
@@ -171,12 +196,10 @@ an `effect` or a `setup` function. Each of the following publishes a bare async
 function at its npm `latest`, so it fails to load with `Plugin must export a
 default definition with an id and an effect or setup function`:
 
-- `opencode-pty`
 - `opencode-mermaid-renderer`
 - `@franlol/opencode-md-table-formatter`
 - `@spoons-and-mirrors/subtask2`
 - `opencode-zellij-namer`
-- `opencode-websearch-cited`
 
 The installer still fetches them, then adds a `-<package>` entry to
 `opencode.json`. The `-` prefix excludes the plugin from loading while keeping
@@ -184,6 +207,30 @@ its package installed and the descriptor in place, so a future release that
 ships a V2 definition only needs the prefix removed. To do that, change the
 plugin's line from `call :plugin_add_disabled` to `call :plugin_add` and re-run
 the script - the package is already on disk, so this costs no download.
+
+`opencode-pty` and `opencode-websearch-cited` used to sit in this list. They are
+dropped: the first moved into the OpenCode monorepo as a `@opencode/pty`
+daemon with no agent-facing plugin, and the second duplicates the native
+`websearch` tool that OpenCode 2 ships.
+
+### Deliberately not included
+
+- **QualityLayer** (`maxritter/qualitylayer`) is commercial source-available
+  with a seven-day trial, installs through an interactive activation of a
+  licence, and duplicates the Superpowers workflow plus `security-audit`.
+- **opencode-swarm** replaces the main agent, disables the built-in `explore`
+  and `general` agents, and contradicts `ponytail`. Its gates are bypassed
+  whenever another agent is active.
+- **Lazy-loading MCP proxies** (`opencode-lazy-load`, `mcp-dispatch`) exist only
+  as a single untyped `.ts` file or a zero-star helper, with no V2 entrypoint.
+- **Opencode-Context-Analysis-Plugin** ships one V1 `export const` and no
+  default export, and its `/context` breakdown duplicates `cache-stats`.
+- **The 16 Stitch skills** need the Stitch MCP server, which this script does
+  not register.
+
+`context-mode`, `opencode-dcp`, and `@atonev/opencode-short-term-memory` stack
+without fighting: the first keeps tool output out of the window, the second
+prunes what is already inside it, the third keeps decisions across compaction.
 
 ### Config file encoding
 
@@ -220,7 +267,9 @@ plugins, and every file it writes itself is BOM-free.
 - Remove the `OPENCODE-MANAGED` blocks from `%USERPROFILE%\.config\opencode\AGENTS.md`.
 - Remove the plugin entries with `opencode plugin remove <package>`.
 - Delete `%USERPROFILE%\.config\opencode\plugins\cache-stats` and remove the
-  three `cli.json` plugin entries (`cache-stats`, `current-model`,
-  `current-prompt`).
+  `cli.json` plugin entries (`cache-stats` plus whichever sidebar widgets you
+  kept).
 - Delete `%USERPROFILE%\.config\opencode\node_modules\superpowers` and its
   `opencode.json` entry.
+- `context-mode` keeps its index in `%USERPROFILE%\.context-mode`. Remove the
+  plugin first, then delete that directory if you want the stored output gone.
