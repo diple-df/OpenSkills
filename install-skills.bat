@@ -418,7 +418,7 @@ rem ============================================================
 :cs_enable
 set "CS_ENABLE_PS=%WORK%\cs-enable.ps1"
 > "%CS_ENABLE_PS%" echo $p = Join-Path '%OC_DIR%' 'cli.json';
->>"%CS_ENABLE_PS%" echo $want = @('@streetturtle/opencode-current-model','@streetturtle/opencode-session-tokens','opencode-plugin-session-token-summary');
+>>"%CS_ENABLE_PS%" echo $want = @('@streetturtle/opencode-current-model','@streetturtle/opencode-current-prompt','@streetturtle/opencode-session-tokens','opencode-plugin-session-token-summary');
 >>"%CS_ENABLE_PS%" echo if (Test-Path -LiteralPath $p) { $c = Get-Content -LiteralPath $p -Raw ^| ConvertFrom-Json } else { $c = [pscustomobject]@{ '$schema' = 'https://opencode.ai/v2/cli.json' } };
 >>"%CS_ENABLE_PS%" echo if (-not $c.PSObject.Properties['plugins']) { $c ^| Add-Member -NotePropertyName plugins -NotePropertyValue @() -Force };
 >>"%CS_ENABLE_PS%" echo $added = @();

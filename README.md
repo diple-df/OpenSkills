@@ -150,14 +150,21 @@ TUI-only sidebar widgets live in `cli.json`, not `opencode.json`:
 | Sidebar widget | Purpose |
 |----------------|---------|
 | `@streetturtle/opencode-current-model` | model name in the status line |
+| `@streetturtle/opencode-current-prompt` | prompt token count in the status line |
 | `@streetturtle/opencode-session-tokens` | running token count for the session |
 | `opencode-plugin-session-token-summary` | token breakdown panel: input, output, reasoning, cache read/write, cache hit ratio, turns, cost per session and subagent |
 
-Three widgets, on purpose. Every npm package in `cli.json` costs one npm registry
+Four widgets, on purpose. Every npm package in `cli.json` costs one npm registry
 resolution at TUI start, and a full list of eleven pushed `Loading plugins...`
 past a minute on a normal machine. If you want more, add the package to the
 `$want` list inside `:cs_enable` and re-run the script; drop any you stop
 reading by deleting its line there and from `cli.json`.
+
+Order matters too. Every widget here claims `append: sidebar.content`, and
+claims at the same anchor render in plugin enable order, so the order of these
+lines in `cli.json` is the order you see them. Reordering is just reordering
+that array, but the TUI reads `cli.json` at start, so a reorder lands on the
+next launch.
 
 Two plugins install differently:
 
