@@ -139,7 +139,6 @@ Registered through `opencode plugin add`, which writes the global
 | `opencode-wakatime` | WakaTime activity tracking |
 | `opencode-skills-tui` | skills sidebar with loaded state, `SKILL.md` preview, `@` insert |
 | `opencode-dir-tree-tui` | file tree sidebar with Git status and ignore rules |
-| `cache-stats` | cache hit rate, token split, and cost per session and subagent |
 | `opencode-retitle` | `/retitle` renames the current session from the transcript |
 | `opencode-usage-monitor` | provider quota sidebar for OpenAI and Z.AI |
 | `@slkiser/opencode-quota` | `/quota` panel for Claude, Codex, Copilot, Cursor, Gemini, OpenRouter, Kimi and Go |
@@ -152,35 +151,22 @@ TUI-only sidebar widgets live in `cli.json`, not `opencode.json`:
 
 | Sidebar widget | Purpose |
 |----------------|---------|
-| `@streetturtle/opencode-current-model` | current model and provider; click to open the model picker |
-| `@streetturtle/opencode-current-prompt` | keeps the latest user prompt visible while you read the reply |
 | `@streetturtle/opencode-context-progress` | context usage bar against the model limit |
-| `@streetturtle/opencode-recap` | one-line recap of what the session is doing |
 | `@streetturtle/opencode-session-tokens` | running token count for the session |
-| `@streetturtle/opencode-open-in` | opens the working directory in an external editor |
-| `opencode-plugin-session-token-summary` | per-session token summary |
-| `oc-plugin-rainbow` | animated rainbow post-processing in the TUI |
-| `opencode-bytheway` | `/btw` side conversations that do not disturb the main thread |
-| `@ishaksebsib/opencode-tree` | `/tree` view of branched conversations |
-| `@skwid138/opencode-tui` | custom ASCII logo for the home screen |
 
-That is eleven widgets in one sidebar row. Footer status slots are limited, so
-after a restart remove the ones you do not read - they are independent, and
-deleting an entry from `cli.json` is enough.
+Two widgets, on purpose. Every npm package in `cli.json` costs one npm registry
+resolution at TUI start, and a full list of eleven pushed `Loading plugins...`
+past a minute on a normal machine. If you want more, add the package to the
+`$want` list inside `:cs_enable` and re-run the script; drop any you stop
+reading by deleting its line there and from `cli.json`.
 
-Three plugins install differently:
+Two plugins install differently:
 
 - `superpowers` is an npm package installed into
   `%USERPROFILE%\.config\opencode\node_modules` and registered by path, because
   the CLI only accepts npm and Git specs.
-- `cache-stats` (nmdra/opencode-cache-stats) is not published to npm. The
-  installer copies its plugin directory to
-  `%USERPROFILE%\.config\opencode\plugins\cache-stats` and enables it in
-  `cli.json`, which is where TUI-only plugins must live.
-- The `@streetturtle/*` widgets, `oc-plugin-rainbow`, `opencode-bytheway`,
-  `opencode-plugin-session-token-summary`, `@ishaksebsib/opencode-tree` and
-  `@skwid138/opencode-tui` ship only a `./tui` entry, so they go into the same
-  `cli.json` `plugins` array. One label, `:cs_enable`, appends every TUI
+- The `@streetturtle/*` widgets ship only a `./tui` entry, so they go into the
+  same `cli.json` `plugins` array. One label, `:cs_enable`, appends every TUI
   descriptor and skips any that are already listed.
 
 `opencode-see-image` is a no-op once the active model can already accept image
@@ -228,7 +214,8 @@ daemon with no agent-facing plugin, and the second duplicates the native
 - **Lazy-loading MCP proxies** (`opencode-lazy-load`, `mcp-dispatch`) exist only
   as a single untyped `.ts` file or a zero-star helper, with no V2 entrypoint.
 - **Opencode-Context-Analysis-Plugin** ships one V1 `export const` and no
-  default export, and its `/context` breakdown duplicates `cache-stats`.
+  default export, and its `/context` breakdown duplicates the context bar
+  already provided by `@streetturtle/opencode-context-progress`.
 - **The 16 Stitch skills** need the Stitch MCP server, which this script does
   not register.
 
@@ -243,6 +230,17 @@ working directory OpenCode knows about, so a single `filmcraft` entry cost four
 `node` processes and 6-12 seconds of connect time per launch on this machine.
 Set `"enabled": false` there and enable it in the project that needs it, or keep
 it off until you use it.
+
+The same applies to TUI widgets. Each npm package listed in `cli.json` is
+resolved against the npm registry before the terminal UI finishes starting, and
+`npm view` costs 2-6 seconds per package on this machine even though the
+registry itself answers in under a second. Eleven widgets meant roughly forty
+seconds of `Loading plugins...` on every launch. That is why the widget list is
+down to two and why the cost is documented at the `:cs_enable` list.
+
+`opencode.db` also grows with every session. At 365 MB the server spends seconds
+reading it before the first prompt appears. `VACUUM` compacts it without losing
+history.
 
 `opencode.db` also grows with every session. At 365 MB the server spends seconds
 reading it before the first prompt appears. `VACUUM` compacts it without losing
@@ -286,9 +284,9 @@ plugins, and every file it writes itself is BOM-free.
 - Delete the skill folders under `%USERPROFILE%\.config\opencode\skills`.
 - Remove the `OPENCODE-MANAGED` blocks from `%USERPROFILE%\.config\opencode\AGENTS.md`.
 - Remove the plugin entries with `opencode plugin remove <package>`.
-- Delete `%USERPROFILE%\.config\opencode\plugins\cache-stats` and remove the
-  `cli.json` plugin entries (`cache-stats` plus whichever sidebar widgets you
-  kept).
+- Remove the `cli.json` plugin entries for the TUI widgets you kept, and drop
+  their lines from the `$want` list in `:cs_enable` so a re-run does not put
+  them back.
 - Delete `%USERPROFILE%\.config\opencode\node_modules\superpowers` and its
   `opencode.json` entry.
 - `context-mode` keeps its index in `%USERPROFILE%\.context-mode`. Remove the

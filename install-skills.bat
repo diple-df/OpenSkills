@@ -6,6 +6,7 @@ set "OC_DIR=%USERPROFILE%\.config\opencode"
 set "SKILLS=%OC_DIR%\skills"
 set "WORK=%TEMP%\opencode-skills-install"
 set "CLEAN_PS=%WORK%\clean-previous.ps1"
+set "ASK_PS=%WORK%\ask-clean.ps1"
 
 set "INSTALLED="
 set "SKIPPED="
@@ -138,12 +139,26 @@ rem :ask_clean_previous
 rem   Ask whether to delete the previous skills, plugins and
 rem   managed AGENTS.md blocks before installing this pack.
 rem   Defaults to N, so an unattended run never destroys anything.
+rem   The prompt is read with [Console]::ReadKey instead of CHOICE:
+rem   CHOICE beeps the system speaker on every unrecognised key,
+rem   and that beep cannot be switched off.
 rem ============================================================
 :ask_clean_previous
 echo   Remove the previously installed skills, plugins and
 echo   AGENTS.md blocks first? [y/N]
-choice /c yn /n /t 30 /d n /m "Delete previous install? [y/N] "
-if errorlevel 2 (
+> "%ASK_PS%" echo $ErrorActionPreference = 'Stop'
+>>"%ASK_PS%" echo try { $null = [Console]::KeyAvailable } catch { Write-Output 'N'; exit 0 }
+>>"%ASK_PS%" echo $end = (Get-Date).AddSeconds(30)
+>>"%ASK_PS%" echo while ($true) {
+>>"%ASK_PS%" echo   if ((Get-Date) -gt $end) { Write-Output 'N'; exit 0 }
+>>"%ASK_PS%" echo   if (-not [Console]::KeyAvailable) { Start-Sleep -Milliseconds 50; continue }
+>>"%ASK_PS%" echo   $k = [Console]::ReadKey($true)
+>>"%ASK_PS%" echo   if ($k.Key -eq 'Y') { Write-Output 'Y'; exit 0 }
+>>"%ASK_PS%" echo   if ($k.Key -eq 'N' -or $k.Key -eq 'Escape') { Write-Output 'N'; exit 0 }
+>>"%ASK_PS%" echo }
+set "ASK_ANSWER=N"
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%ASK_PS%"`) do set "ASK_ANSWER=%%a"
+if /i not "!ASK_ANSWER!"=="Y" (
     echo   [KEEP] existing skills, plugins and AGENTS.md blocks are kept
     exit /b 0
 )
@@ -345,11 +360,14 @@ call :plugin_add "opencode-wakatime"
 rem --- sidebar / TUI ---
 call :plugin_add "opencode-skills-tui"
 call :plugin_add "opencode-dir-tree-tui"
-call :install_cache_stats
 
 rem --- TUI widgets ---
 rem   Widgets that ship a server entrypoint are enabled here. Pure "./tui"
 rem   packages are enabled by :cs_enable, which writes them into cli.json.
+rem   Every widget in that list costs one npm resolution at TUI startup,
+rem   so the list is short on purpose: a long one makes "Loading plugins..."
+rem   sit for a minute.
+call :cs_enable
 call :plugin_add "opencode-retitle"
 call :plugin_add "opencode-usage-monitor"
 call :plugin_add "@slkiser/opencode-quota"
@@ -393,60 +411,16 @@ if errorlevel 1 (
 exit /b 0
 
 rem ============================================================
-rem :install_cache_stats
-rem   nmdra/opencode-cache-stats is not published to npm, so the
-rem   V2 plugin directory is copied verbatim into the global
-rem   plugins folder and enabled through cli.json.
+rem :cs_enable
+rem   OpenCode loads TUI-only plugins from cli.json, so the pure
+rem   "./tui" packages cannot be added with "opencode plugin add".
+rem   The list is deliberately short: reconciliation resolves every
+rem   entry at startup, and each resolution costs seconds.
 rem ============================================================
-:install_cache_stats
-set "CS_SRC=%OC_DIR%\plugins\cache-stats"
-if exist "%CS_SRC%\stats.ts" (
-    echo   [SKIP] cache-stats already installed
-    set "SKIPPED=!SKIPPED! cache-stats"
-    goto :cs_enable
-)
-
-echo   [INSTALL] cache-stats
-if not exist "%OC_DIR%\plugins" mkdir "%OC_DIR%\plugins"
-curl -L -s --fail -o "%WORK%\cache-stats.zip" "https://github.com/nmdra/opencode-cache-stats/archive/refs/heads/main.zip"
-if errorlevel 1 (
-    echo   [ERROR] download failed for cache-stats
-    set "FAILED=!FAILED! cache-stats"
-    set "EXITCODE=1"
-    exit /b 1
-)
-
-powershell -NoProfile -Command "Expand-Archive -LiteralPath '%WORK%\cache-stats.zip' -DestinationPath '%WORK%\cache-stats' -Force"
-if errorlevel 1 (
-    echo   [ERROR] extract failed for cache-stats
-    set "FAILED=!FAILED! cache-stats"
-    set "EXITCODE=1"
-    exit /b 1
-)
-
-set "CS_ROOT="
-for /d %%d in ("%WORK%\cache-stats\*") do set "CS_ROOT=%%d"
-if not exist "%CS_ROOT%\plugins\cache-stats\stats.ts" (
-    echo   [ERROR] cache-stats plugin directory not found in archive
-    set "FAILED=!FAILED! cache-stats"
-    set "EXITCODE=1"
-    exit /b 1
-)
-
-robocopy "%CS_ROOT%\plugins\cache-stats" "%CS_SRC%" /E /NFL /NDL /NJH /NJS >nul
-if errorlevel 8 (
-    echo   [ERROR] copy failed for cache-stats
-    set "FAILED=!FAILED! cache-stats"
-    set "EXITCODE=1"
-    exit /b 1
-)
-echo   [OK] cache-stats
-set "INSTALLED=!INSTALLED! cache-stats"
-
 :cs_enable
 set "CS_ENABLE_PS=%WORK%\cs-enable.ps1"
 > "%CS_ENABLE_PS%" echo $p = Join-Path '%OC_DIR%' 'cli.json';
->>"%CS_ENABLE_PS%" echo $want = @('./plugins/cache-stats','@streetturtle/opencode-current-model','@streetturtle/opencode-current-prompt','@streetturtle/opencode-context-progress','@streetturtle/opencode-recap','@streetturtle/opencode-session-tokens','@streetturtle/opencode-open-in','opencode-plugin-session-token-summary','oc-plugin-rainbow','opencode-bytheway','@ishaksebsib/opencode-tree','@skwid138/opencode-tui');
+>>"%CS_ENABLE_PS%" echo $want = @('@streetturtle/opencode-context-progress','@streetturtle/opencode-session-tokens');
 >>"%CS_ENABLE_PS%" echo if (Test-Path -LiteralPath $p) { $c = Get-Content -LiteralPath $p -Raw ^| ConvertFrom-Json } else { $c = [pscustomobject]@{ '$schema' = 'https://opencode.ai/v2/cli.json' } };
 >>"%CS_ENABLE_PS%" echo if (-not $c.PSObject.Properties['plugins']) { $c ^| Add-Member -NotePropertyName plugins -NotePropertyValue @() -Force };
 >>"%CS_ENABLE_PS%" echo $added = @();
