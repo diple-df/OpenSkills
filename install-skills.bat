@@ -74,7 +74,7 @@ if not errorlevel 1 call :install_skill human-writing                codemistake
 call :want skill:humanizer
 if not errorlevel 1 call :install_skill humanizer                    blader/humanizer
 call :want skill:vercel-react-best-practices
-if not errorlevel 1 call :install_skill vercel-react-best-practices koesnuj/vercel-react-best-practices
+if not errorlevel 1 call :install_skill vercel-react-best-practices vercel-labs/agent-skills          skills/react-best-practices
 call :want skill:understand
 if not errorlevel 1 call :install_skill understand                  Egonex-AI/Understand-Anything    understand-anything-plugin/skills/understand
 call :want skill:design-taste-frontend
@@ -176,6 +176,8 @@ rem ============================================================
 call :pick_items
 > "%PICK_PS%" echo param([string]$Items, [string]$Out)
 >>"%PICK_PS%" echo $ErrorActionPreference = 'Stop'
+>>"%PICK_PS%" echo if (-not $Items) { $Items = Join-Path $PSScriptRoot 'items.txt' }
+>>"%PICK_PS%" echo if (-not $Out) { $Out = Join-Path $PSScriptRoot 'selection.txt' }
 >>"%PICK_PS%" echo $enc = New-Object System.Text.UTF8Encoding($false)
 >>"%PICK_PS%" echo function Save([string[]]$lines) { [System.IO.File]::WriteAllLines($Out, $lines, $enc) }
 >>"%PICK_PS%" echo try { $null = [Console]::KeyAvailable } catch {
@@ -185,25 +187,52 @@ call :pick_items
 >>"%PICK_PS%" echo   Save $lines
 >>"%PICK_PS%" echo   exit 0
 >>"%PICK_PS%" echo }
->>"%PICK_PS%" echo $items = @()
->>"%PICK_PS%" echo foreach ($l in @(Get-Content -LiteralPath $Items)) { $t = $l.Trim(); if ($t -ne '') { $items += $t } }
->>"%PICK_PS%" echo $n = $items.Count
+>>"%PICK_PS%" echo $list = @()
+>>"%PICK_PS%" echo foreach ($l in @(Get-Content -LiteralPath $Items)) { $t = $l.Trim(); if ($t -ne '') { $list += $t } }
+>>"%PICK_PS%" echo $n = $list.Count
 >>"%PICK_PS%" echo $checked = @()
 >>"%PICK_PS%" echo for ($i = 0; $i -lt $n; $i++) { $checked += $true }
 >>"%PICK_PS%" echo $clean = $false
 >>"%PICK_PS%" echo $cur = 0
 >>"%PICK_PS%" echo $rows = $n + 4
+>>"%PICK_PS%" echo $top = 0
+>>"%PICK_PS%" echo $map = @()
+>>"%PICK_PS%" echo $prev = ''
+>>"%PICK_PS%" echo for ($i = 0; $i -lt $n; $i++) {
+>>"%PICK_PS%" echo   $id = $list[$i]
+>>"%PICK_PS%" echo   $g = $id.Substring(0, $id.IndexOf(':'))
+>>"%PICK_PS%" echo   if ($g -ne $prev) { $prev = $g; $map += ('#' + $g) }
+>>"%PICK_PS%" echo   $map += [string]$i
+>>"%PICK_PS%" echo }
 >>"%PICK_PS%" echo function Draw {
 >>"%PICK_PS%" echo   [Console]::Clear()
+>>"%PICK_PS%" echo   $wh = [Console]::WindowHeight
+>>"%PICK_PS%" echo   $vh = $wh - 10
+>>"%PICK_PS%" echo   if ($vh -lt 4) { $vh = 4 }
+>>"%PICK_PS%" echo   if ($vh -gt $map.Count) { $vh = $map.Count }
+>>"%PICK_PS%" echo   $cline = -1
+>>"%PICK_PS%" echo   if ($cur -lt $n) {
+>>"%PICK_PS%" echo     for ($p = 0; $p -lt $map.Count; $p++) { if ($map[$p] -eq [string]$cur) { $cline = $p; break } }
+>>"%PICK_PS%" echo   }
+>>"%PICK_PS%" echo   if ($cline -ge 0) {
+>>"%PICK_PS%" echo     if ($cline -lt $script:top) { $script:top = $cline }
+>>"%PICK_PS%" echo     if ($cline -ge $script:top + $vh) { $script:top = $cline - $vh + 1 }
+>>"%PICK_PS%" echo   }
+>>"%PICK_PS%" echo   $maxTop = $map.Count - $vh
+>>"%PICK_PS%" echo   if ($maxTop -lt 0) { $maxTop = 0 }
+>>"%PICK_PS%" echo   if ($script:top -gt $maxTop) { $script:top = $maxTop }
+>>"%PICK_PS%" echo   if ($script:top -lt 0) { $script:top = 0 }
 >>"%PICK_PS%" echo   [Console]::WriteLine('  Select what to install')
 >>"%PICK_PS%" echo   [Console]::WriteLine('')
->>"%PICK_PS%" echo   $group = ''
->>"%PICK_PS%" echo   for ($i = 0; $i -lt $n; $i++) {
->>"%PICK_PS%" echo     $id = $items[$i]
->>"%PICK_PS%" echo     $g = $id.Substring(0, $id.IndexOf(':'))
->>"%PICK_PS%" echo     if ($g -ne $group) { $group = $g; [Console]::WriteLine(''); [Console]::WriteLine('  [' + $group + ']') }
+>>"%PICK_PS%" echo   for ($r = 0; $r -lt $vh; $r++) {
+>>"%PICK_PS%" echo     $p = $script:top + $r
+>>"%PICK_PS%" echo     if ($p -ge $map.Count) { [Console]::WriteLine(''); continue }
+>>"%PICK_PS%" echo     $e = $map[$p]
+>>"%PICK_PS%" echo     if ($e.StartsWith('#')) { [Console]::WriteLine('  [' + $e.Substring(1) + ']'); continue }
+>>"%PICK_PS%" echo     $i = [int]$e
 >>"%PICK_PS%" echo     $mark = ' '
 >>"%PICK_PS%" echo     if ($checked[$i]) { $mark = 'x' }
+>>"%PICK_PS%" echo     $id = $list[$i]
 >>"%PICK_PS%" echo     $line = '   [' + $mark + '] ' + $id.Substring($id.IndexOf(':') + 1)
 >>"%PICK_PS%" echo     if ($i -eq $cur) { [Console]::WriteLine(' * ' + $line) } else { [Console]::WriteLine('   ' + $line) }
 >>"%PICK_PS%" echo   }
@@ -219,7 +248,9 @@ call :pick_items
 >>"%PICK_PS%" echo   $k = $n + 3
 >>"%PICK_PS%" echo   if ($k -eq $cur) { [Console]::WriteLine(' *   [ Install ]') } else { [Console]::WriteLine('     [ Install ]') }
 >>"%PICK_PS%" echo   [Console]::WriteLine('')
->>"%PICK_PS%" echo   [Console]::WriteLine('  Up/Down move  Space toggle  A all  N none  C clean  Enter install')
+>>"%PICK_PS%" echo   $ft = '  Up/Down move  Space toggle  A all  N none  C clean  Enter install'
+>>"%PICK_PS%" echo   if ($ft.Length -gt [Console]::WindowWidth - 1) { $ft = $ft.Substring(0, [Console]::WindowWidth - 1) }
+>>"%PICK_PS%" echo   [Console]::Write($ft)
 >>"%PICK_PS%" echo }
 >>"%PICK_PS%" echo while ($true) {
 >>"%PICK_PS%" echo   Draw
@@ -241,7 +272,7 @@ call :pick_items
 >>"%PICK_PS%" echo   elseif ($k -eq 'Escape') { break }
 >>"%PICK_PS%" echo }
 >>"%PICK_PS%" echo $lines = @()
->>"%PICK_PS%" echo for ($i = 0; $i -lt $n; $i++) { if ($checked[$i]) { $lines += $items[$i] } }
+>>"%PICK_PS%" echo for ($i = 0; $i -lt $n; $i++) { if ($checked[$i]) { $lines += $list[$i] } }
 >>"%PICK_PS%" echo if ($clean) { $lines += 'clean:1' } else { $lines += 'clean:0' }
 >>"%PICK_PS%" echo Save $lines
 powershell -NoProfile -ExecutionPolicy Bypass -File "%PICK_PS%" -Items "%ITEMS_FILE%" -Out "%SEL_FILE%"

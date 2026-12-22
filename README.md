@@ -93,7 +93,7 @@ About 51 in total, depending on the OpenCode version.
 | `stop-slop` | hardikpandya/stop-slop |
 | `human-writing` | codemistake/human-writing |
 | `humanizer` | blader/humanizer |
-| `vercel-react-best-practices` | koesnuj/vercel-react-best-practices |
+| `vercel-react-best-practices` | vercel-labs/agent-skills (`skills/react-best-practices`) |
 | `understand` | Egonex-AI/Understand-Anything |
 | `design-taste-frontend` | Leonxlnx/taste-skill |
 | `context-compression` | muratcankoylan/Agent-Skills-for-Context-Engineering |
