@@ -3,9 +3,10 @@
 Windows installer that sets up [OpenCode](https://opencode.ai) with a curated
 skill pack, instruction policies, and plugins.
 
-Run it once on a fresh machine, and re-run it later to pick up updates. Existing
-skills are skipped, so it is safe to run repeatedly - unless you answer the
-optional cleanup prompt with `Y`, which wipes the previous install first.
+Run it once on a fresh machine, and re-run it later to pick up updates. The
+script opens with a checklist of every skill and plugin, so you choose what to
+install; tick "Delete previous skills and plugins" to wipe the previous install
+first.
 
 ## Quick start
 
@@ -15,19 +16,47 @@ cd OpenSkills
 install-skills.bat
 ```
 
-The very first thing the script does is ask:
+The very first thing the script does is show a checklist:
 
 ```
-  Remove the previously installed skills, plugins and
-  AGENTS.md blocks first? [y/N]
-Delete previous install? [y/N]
+  Select what to install
+
+  [skill]
+ * [x] skill-creator
+   [x] webapp-testing
+   ...
+
+  [plugin]
+   [x] superpowers
+   ...
+
+  [tui]
+   [x] @streetturtle/opencode-current-model
+   ...
+
+  [disabled]
+   [x] @bastiangx/opencode-unmoji
+   ...
+
+   [ ] Select all
+   [ ] Deselect all
+   [ ] Delete previous skills and plugins
+     [ Install ]
+
+  Up/Down move  Space toggle  A all  N none  C clean  Enter install
 ```
 
-Answer `N` (or press Enter, or wait 30 seconds) to keep everything and only add
-what is missing. Answer `Y` for a clean slate: every skill directory, every
-registered plugin, every local plugin folder, the TUI entries in `cli.json`, and
-the managed `AGENTS.md` blocks are removed first, then the pack installs from
-scratch. A backup is a good idea before `Y`.
+Everything starts ticked. Move with the arrow keys, toggle with Space, or use
+the shortcuts: `A` selects all, `N` clears all, `C` toggles the clean option,
+`Enter` starts the install. Only the ticked items are installed; an item you
+untick is left alone, so an already-installed skill stays on disk. Ticking
+"Delete previous skills and plugins" wipes every skill directory, every
+registered plugin, every local plugin folder, the TUI entries in `cli.json`,
+and the managed `AGENTS.md` blocks before the selected items are installed. A
+backup is a good idea before ticking it.
+
+When there is no console (input redirected), the checklist is skipped and
+everything is installed without cleaning.
 
 Restart OpenCode afterward to load the new skills and plugins.
 
@@ -129,8 +158,8 @@ nor installed as a skill, because `ponytail` covers the same ground.
 
 ### Plugins
 
-Registered through `opencode plugin add`, which writes the global
-`opencode.json`:
+Written into the global `opencode.json` in one pass, after the packages are
+pre-warmed into the OpenCode npm cache:
 
 | Plugin | Purpose |
 |--------|---------|
@@ -138,7 +167,6 @@ Registered through `opencode plugin add`, which writes the global
 | `@tarquinen/opencode-dcp` | dynamic context pruning |
 | `opencode-wakatime` | WakaTime activity tracking |
 | `opencode-retitle` | `/retitle` renames the current session from the transcript |
-| `@slkiser/opencode-quota` | `/quota` panel for Claude, Codex, Copilot, Cursor, Gemini, OpenRouter, Kimi and Go |
 | `@atonev/opencode-short-term-memory` | structured session memory that survives compaction |
 | `@firecrawl/opencode` | Firecrawl developer index, Alexandria data, CLI skills |
 | `opencode-see-image` | routes images to a vision model for non-vision models |
@@ -150,15 +178,16 @@ TUI-only sidebar widgets live in `cli.json`, not `opencode.json`:
 |----------------|---------|
 | `@streetturtle/opencode-current-model` | model name in the status line |
 | `@streetturtle/opencode-current-prompt` | prompt token count in the status line |
+| `opencode-dir-tree-tui` | file tree sidebar with git status |
 | `@streetturtle/opencode-session-tokens` | running token count for the session |
 | `opencode-plugin-session-token-summary` | token breakdown panel: input, output, reasoning, cache read/write, cache hit ratio, turns, cost per session and subagent |
 | `opencode-skills-tui` | skills sidebar with loaded state, `SKILL.md` preview, `@` insert |
 
-Five widgets, on purpose. Every npm package in `cli.json` costs one npm registry
+Six widgets. Every npm package in `cli.json` costs one npm registry
 resolution at TUI start, and a full list of eleven pushed `Loading plugins...`
 past a minute on a normal machine. If you want more, add the package to the
-`$want` list inside `:cs_enable` and re-run the script; drop any you stop
-reading by deleting its line there and from `cli.json`.
+`:pick_items` list and `:cs_enable`, then re-run the script; drop any you stop
+reading by unticking them in the checklist.
 
 Order matters too, and it has a trap. The TUI builds one render list: builtins,
 then every plugin declared in `opencode.json` that ships a `./tui` entry, then
@@ -167,12 +196,10 @@ merge keeps the first position, so a package listed in both files renders where
 `opencode.json` put it. Consequence: anything in `opencode.json` sits above the
 whole `cli.json` block, no matter what order you write.
 
-That is why `opencode-skills-tui` is added and then removed from
-`opencode.json` by the script. Its server half is a deliberate no-op, so it does
-not need to be there, and moving it to the end of `cli.json` is the only way to
-get it at the bottom of the sidebar. `@slkiser/opencode-quota` genuinely needs
-its server half, so it stays in `opencode.json` and therefore renders first.
-The order you get is quota, then model, prompt, session tokens, token summary,
+All six widgets now live only in `cli.json`, because none of them needs a
+server half (`opencode-skills-tui` and `opencode-dir-tree-tui` have a no-op
+server entry, and the `@streetturtle/*` packages are TUI-only). The order you
+get is current model, current prompt, dir-tree, session tokens, token summary,
 skills. Reordering within a file is just reordering that array, but the TUI
 reads the config at start, so a change lands on the next launch.
 
@@ -181,9 +208,9 @@ Two plugins install differently:
 - `superpowers` is an npm package installed into
   `%USERPROFILE%\.config\opencode\node_modules` and registered by path, because
   the CLI only accepts npm and Git specs.
-- The `@streetturtle/*` widgets ship only a `./tui` entry, so they go into the
-  same `cli.json` `plugins` array. One label, `:cs_enable`, rewrites that array
-  into the exact order it lists, keeping any foreign entries in front.
+- The TUI widgets ship only a `./tui` entry, so they go into the same `cli.json`
+  `plugins` array. One label, `:cs_enable`, rewrites that array into the exact
+  order listed in `tui-want.txt`, keeping any foreign entries in front.
 
 `opencode-see-image` is a no-op once the active model can already accept image
 input. `context-mode` needs Node.js 24.15+ and Git for Windows, because it runs
@@ -210,9 +237,9 @@ default definition with an id and an effect or setup function`:
 The installer still fetches them, then adds a `-<package>` entry to
 `opencode.json`. The `-` prefix excludes the plugin from loading while keeping
 its package installed and the descriptor in place, so a future release that
-ships a V2 definition only needs the prefix removed. To do that, change the
-plugin's line from `call :plugin_add_disabled` to `call :plugin_add` and re-run
-the script - the package is already on disk, so this costs no download.
+ships a V2 definition only needs the prefix removed. To do that, move the
+package from the `disabled:` group to the `plugin:` group in `:pick_items` and
+re-run the script - the package is already on disk, so this costs no download.
 
 `opencode-pty` and `opencode-websearch-cited` used to sit in this list. They are
 dropped: the first moved into the OpenCode monorepo as a `@opencode/pty`
@@ -252,7 +279,16 @@ resolved against the npm registry before the terminal UI finishes starting, and
 `npm view` costs 2-6 seconds per package on this machine even though the
 registry itself answers in under a second. Eleven widgets meant roughly forty
 seconds of `Loading plugins...` on every launch. That is why the widget list is
-down to five and why the cost is documented at the `:cs_enable` list.
+down to six and why the cost is documented at the `:cs_enable` list.
+
+The installer also used to call `opencode plugin add` once per plugin against
+the real `opencode.json`. Each call rewrote the config, and the running service
+answered every rewrite by reloading all server plugins and making the TUI
+reconcile again - that is what made the TUI sit on `Loading plugins...` after a
+reinstall. The script now writes `opencode.json` in a single pass and warms the
+package cache through `opencode plugin add` with `OPENCODE_CONFIG_DIR` pointed
+at a throwaway directory, so the real config is never touched while the cache
+is filled.
 
 `opencode.db` also grows with every session. At 365 MB the server spends seconds
 reading it before the first prompt appears. `VACUUM` compacts it without losing
@@ -271,23 +307,28 @@ plugins, and every file it writes itself is BOM-free.
 
 ## How it works
 
+- `:pick` shows the checklist (generated PowerShell UI, `[Console]::ReadKey`
+  without a beep), writes the ticked ids to `%TEMP%\opencode-skills-install\selection.txt`,
+  and runs `:clean_previous` when "Delete previous skills and plugins" is ticked.
+- `:want` is the gate: every `:install_skill` and plugin step runs only when its
+  id is in the selection file. A missing file means "everything selected".
 - `:install_skill` downloads `https://github.com/<repo>/archive/refs/heads/main.zip`,
   expands it into `%TEMP%\opencode-skills-install`, and copies the skill
   subdirectory into the OpenCode skills folder.
 - Managed `AGENTS.md` sections are wrapped in
   `<!-- OPENCODE-MANAGED:<name>:START -->` / `:END` markers.
-- `:plugin_add` prefers `opencode plugin add` and falls back to editing
-  `opencode.json` directly when the CLI is missing or fails.
+- `:warm_cache` fills the OpenCode npm cache by running `opencode plugin add`
+  against a throwaway `OPENCODE_CONFIG_DIR`, so the real config is not touched.
+- `:write_opencode` rewrites the `plugins` array of `opencode.json` in one pass:
+  selected server plugins stay enabled, selected disabled plugins become `-spec`,
+  other entries from this pack are dropped, foreign entries are kept in front.
+- `:build_tui_want` writes the selected sidebar widgets in canonical order to
+  `tui-want.txt`; `:cs_enable` applies that order to `cli.json`.
 - `:fix_bom` normalises config encoding before the plugin step.
-- `:ask_clean_previous` asks the `[y/N]` question and, on `Y`, runs
-  `:clean_previous`, which deletes the skill folders, empties the plugin arrays
-  in `opencode.json` and `cli.json`, removes local plugin directories under
+- `:clean_previous` deletes the skill folders, empties the plugin arrays in
+  `opencode.json` and `cli.json`, removes local plugin directories under
   `%USERPROFILE%\.config\opencode\plugins`, and cuts the managed `AGENTS.md`
-  blocks. Both write a temporary `.ps1` for the same `cmd` quoting reason.
-- `:plugin_add_disabled` installs a package and then records it with a `-`
-  prefix, so the descriptor stays in `opencode.json` without the plugin loading.
-  Its PowerShell body is written to a temporary script, because a
-  `powershell -Command` string loses quotes on the way through `cmd`.
+  blocks. It writes a temporary `.ps1` for the same `cmd` quoting reason.
 - `:verify_config` reads `opencode.json`, `cli.json` and the skills folder back
   at the end and prints how many plugins are enabled and disabled. A run that
   dies part way through can leave both arrays empty while every package is
@@ -300,9 +341,9 @@ plugins, and every file it writes itself is BOM-free.
 - Delete the skill folders under `%USERPROFILE%\.config\opencode\skills`.
 - Remove the `OPENCODE-MANAGED` blocks from `%USERPROFILE%\.config\opencode\AGENTS.md`.
 - Remove the plugin entries with `opencode plugin remove <package>`.
-- Remove the `cli.json` plugin entries for the TUI widgets you kept, and drop
-  their lines from the `$want` list in `:cs_enable` so a re-run does not put
-  them back.
+- Remove the `cli.json` plugin entries for the TUI widgets you kept, and untick
+  them in the checklist (or drop their lines from `:pick_items`) so a re-run
+  does not put them back.
 - Delete `%USERPROFILE%\.config\opencode\node_modules\superpowers` and its
   `opencode.json` entry.
 - `context-mode` keeps its index in `%USERPROFILE%\.context-mode`. Remove the

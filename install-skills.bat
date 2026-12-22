@@ -6,7 +6,11 @@ set "OC_DIR=%USERPROFILE%\.config\opencode"
 set "SKILLS=%OC_DIR%\skills"
 set "WORK=%TEMP%\opencode-skills-install"
 set "CLEAN_PS=%WORK%\clean-previous.ps1"
-set "ASK_PS=%WORK%\ask-clean.ps1"
+set "PICK_PS=%WORK%\pick.ps1"
+set "ITEMS_FILE=%WORK%\items.txt"
+set "SEL_FILE=%WORK%\selection.txt"
+set "TUIWANT_FILE=%WORK%\tui-want.txt"
+set "WARM_DIR=%WORK%\warm"
 
 set "INSTALLED="
 set "SKIPPED="
@@ -50,37 +54,62 @@ if errorlevel 1 (
     goto :end
 )
 
-rem --- optional: wipe the previous pack before installing ---
-call :ask_clean_previous
+rem --- pick what to install (checklist) ---
+call :pick
 
 call :install_policy
 if errorlevel 1 goto :end
 
 rem --- skills ---
-call :install_skill skill-creator               anthropics/skills                skills/skill-creator
-call :install_skill webapp-testing              anthropics/skills                skills/webapp-testing
-call :install_skill cloudflare                  cloudflare/skills                skills/cloudflare
-call :install_skill stop-slop                   hardikpandya/stop-slop
-call :install_skill human-writing                codemistake/human-writing
-call :install_skill humanizer                    blader/humanizer
-call :install_skill vercel-react-best-practices koesnuj/vercel-react-best-practices
-call :install_skill understand                  Egonex-AI/Understand-Anything    understand-anything-plugin/skills/understand
-call :install_skill design-taste-frontend        Leonxlnx/taste-skill             skills/taste-skill
-call :install_skill context-compression          muratcankoylan/Agent-Skills-for-Context-Engineering skills/context-compression
-call :install_skill prompt-engineering-patterns  wshobson/agents                  plugins/llm-application-dev/skills/prompt-engineering-patterns
-call :install_skill docx                         anthropics/skills                skills/docx
-call :install_skill pdf                          anthropics/skills                skills/pdf
-call :install_skill xlsx                         anthropics/skills                skills/xlsx
-call :install_skill doc-coauthoring               anthropics/skills                skills/doc-coauthoring
-call :install_skill security-audit                cloudflare/security-audit-skill  skills/security-audit
-call :install_skill unslop                        heydamir/unslop                  skills/unslop
-call :install_skill ppt-design-skill              sunchaokun/PPT-Design-Skill      skill
-call :install_skill typeui-fundamentals           bergside/typeui                  skills/fundamentals
-call :install_skill modern-web-guidance           GoogleChrome/modern-web-guidance skills/modern-web-guidance
-call :install_skill ponytail                      DietrichGebert/ponytail          skills/ponytail
-call :install_skill ascii-art-diagrams            jasnell/opencode-skill-ascii-art-diagrams
-call :install_skill reverse-engineer-anything     morluto/rea                      .agents/skills/reverse-engineer-anything
-call :install_skill brag                          latent-spaces/brag               skills/brag
+call :want skill:skill-creator
+if not errorlevel 1 call :install_skill skill-creator               anthropics/skills                skills/skill-creator
+call :want skill:webapp-testing
+if not errorlevel 1 call :install_skill webapp-testing              anthropics/skills                skills/webapp-testing
+call :want skill:cloudflare
+if not errorlevel 1 call :install_skill cloudflare                  cloudflare/skills                skills/cloudflare
+call :want skill:stop-slop
+if not errorlevel 1 call :install_skill stop-slop                   hardikpandya/stop-slop
+call :want skill:human-writing
+if not errorlevel 1 call :install_skill human-writing                codemistake/human-writing
+call :want skill:humanizer
+if not errorlevel 1 call :install_skill humanizer                    blader/humanizer
+call :want skill:vercel-react-best-practices
+if not errorlevel 1 call :install_skill vercel-react-best-practices koesnuj/vercel-react-best-practices
+call :want skill:understand
+if not errorlevel 1 call :install_skill understand                  Egonex-AI/Understand-Anything    understand-anything-plugin/skills/understand
+call :want skill:design-taste-frontend
+if not errorlevel 1 call :install_skill design-taste-frontend        Leonxlnx/taste-skill             skills/taste-skill
+call :want skill:context-compression
+if not errorlevel 1 call :install_skill context-compression          muratcankoylan/Agent-Skills-for-Context-Engineering skills/context-compression
+call :want skill:prompt-engineering-patterns
+if not errorlevel 1 call :install_skill prompt-engineering-patterns  wshobson/agents                  plugins/llm-application-dev/skills/prompt-engineering-patterns
+call :want skill:docx
+if not errorlevel 1 call :install_skill docx                         anthropics/skills                skills/docx
+call :want skill:pdf
+if not errorlevel 1 call :install_skill pdf                          anthropics/skills                skills/pdf
+call :want skill:xlsx
+if not errorlevel 1 call :install_skill xlsx                         anthropics/skills                skills/xlsx
+call :want skill:doc-coauthoring
+if not errorlevel 1 call :install_skill doc-coauthoring               anthropics/skills                skills/doc-coauthoring
+call :want skill:security-audit
+if not errorlevel 1 call :install_skill security-audit                cloudflare/security-audit-skill  skills/security-audit
+call :want skill:unslop
+if not errorlevel 1 call :install_skill unslop                        heydamir/unslop                  skills/unslop
+call :want skill:ppt-design-skill
+if not errorlevel 1 call :install_skill ppt-design-skill              sunchaokun/PPT-Design-Skill      skill
+call :want skill:typeui-fundamentals
+if not errorlevel 1 call :install_skill typeui-fundamentals           bergside/typeui                  skills/fundamentals
+call :want skill:modern-web-guidance
+if not errorlevel 1 call :install_skill modern-web-guidance           GoogleChrome/modern-web-guidance skills/modern-web-guidance
+call :want skill:ponytail
+if not errorlevel 1 call :install_skill ponytail                      DietrichGebert/ponytail          skills/ponytail
+call :want skill:ascii-art-diagrams
+if not errorlevel 1 call :install_skill ascii-art-diagrams            jasnell/opencode-skill-ascii-art-diagrams
+call :want skill:reverse-engineer-anything
+if not errorlevel 1 call :install_skill reverse-engineer-anything     morluto/rea                      .agents/skills/reverse-engineer-anything
+call :want skill:brag
+if not errorlevel 1 call :install_skill brag                          latent-spaces/brag               skills/brag
+
 rem --- plugins ---
 call :install_plugins
 
@@ -135,35 +164,160 @@ if errorlevel 1 (
 exit /b 0
 
 rem ============================================================
-rem :ask_clean_previous
-rem   Ask whether to delete the previous skills, plugins and
-rem   managed AGENTS.md blocks before installing this pack.
-rem   Defaults to N, so an unattended run never destroys anything.
-rem   The prompt is read with [Console]::ReadKey instead of CHOICE:
-rem   CHOICE beeps the system speaker on every unrecognised key,
-rem   and that beep cannot be switched off.
+rem :pick
+rem   Show a checkbox list of every skill and plugin, plus
+rem   "Select all", "Deselect all" and a "Delete previous skills
+rem   and plugins" checkbox. The selection is written to
+rem   %SEL_FILE% and every install step is gated by :want.
+rem   The UI is a generated PowerShell script: cmd cannot draw a
+rem   list, and [Console]::ReadKey does not beep on a wrong key.
 rem ============================================================
-:ask_clean_previous
-echo   Remove the previously installed skills, plugins and
-echo   AGENTS.md blocks first? [y/N]
-> "%ASK_PS%" echo $ErrorActionPreference = 'Stop'
->>"%ASK_PS%" echo try { $null = [Console]::KeyAvailable } catch { Write-Output 'N'; exit 0 }
->>"%ASK_PS%" echo $end = (Get-Date).AddSeconds(30)
->>"%ASK_PS%" echo while ($true) {
->>"%ASK_PS%" echo   if ((Get-Date) -gt $end) { Write-Output 'N'; exit 0 }
->>"%ASK_PS%" echo   if (-not [Console]::KeyAvailable) { Start-Sleep -Milliseconds 50; continue }
->>"%ASK_PS%" echo   $k = [Console]::ReadKey($true)
->>"%ASK_PS%" echo   if ($k.Key -eq 'Y') { Write-Output 'Y'; exit 0 }
->>"%ASK_PS%" echo   if ($k.Key -eq 'N' -or $k.Key -eq 'Escape') { Write-Output 'N'; exit 0 }
->>"%ASK_PS%" echo }
-set "ASK_ANSWER=N"
-for /f "usebackq delims=" %%a in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%ASK_PS%"`) do set "ASK_ANSWER=%%a"
-if /i not "!ASK_ANSWER!"=="Y" (
-    echo   [KEEP] existing skills, plugins and AGENTS.md blocks are kept
-    exit /b 0
+:pick
+call :pick_items
+> "%PICK_PS%" echo param([string]$Items, [string]$Out)
+>>"%PICK_PS%" echo $ErrorActionPreference = 'Stop'
+>>"%PICK_PS%" echo $enc = New-Object System.Text.UTF8Encoding($false)
+>>"%PICK_PS%" echo function Save([string[]]$lines) { [System.IO.File]::WriteAllLines($Out, $lines, $enc) }
+>>"%PICK_PS%" echo try { $null = [Console]::KeyAvailable } catch {
+>>"%PICK_PS%" echo   $lines = @()
+>>"%PICK_PS%" echo   foreach ($l in @(Get-Content -LiteralPath $Items)) { $t = $l.Trim(); if ($t -ne '') { $lines += $t } }
+>>"%PICK_PS%" echo   $lines += 'clean:0'
+>>"%PICK_PS%" echo   Save $lines
+>>"%PICK_PS%" echo   exit 0
+>>"%PICK_PS%" echo }
+>>"%PICK_PS%" echo $items = @()
+>>"%PICK_PS%" echo foreach ($l in @(Get-Content -LiteralPath $Items)) { $t = $l.Trim(); if ($t -ne '') { $items += $t } }
+>>"%PICK_PS%" echo $n = $items.Count
+>>"%PICK_PS%" echo $checked = @()
+>>"%PICK_PS%" echo for ($i = 0; $i -lt $n; $i++) { $checked += $true }
+>>"%PICK_PS%" echo $clean = $false
+>>"%PICK_PS%" echo $cur = 0
+>>"%PICK_PS%" echo $rows = $n + 4
+>>"%PICK_PS%" echo function Draw {
+>>"%PICK_PS%" echo   [Console]::Clear()
+>>"%PICK_PS%" echo   [Console]::WriteLine('  Select what to install')
+>>"%PICK_PS%" echo   [Console]::WriteLine('')
+>>"%PICK_PS%" echo   $group = ''
+>>"%PICK_PS%" echo   for ($i = 0; $i -lt $n; $i++) {
+>>"%PICK_PS%" echo     $id = $items[$i]
+>>"%PICK_PS%" echo     $g = $id.Substring(0, $id.IndexOf(':'))
+>>"%PICK_PS%" echo     if ($g -ne $group) { $group = $g; [Console]::WriteLine(''); [Console]::WriteLine('  [' + $group + ']') }
+>>"%PICK_PS%" echo     $mark = ' '
+>>"%PICK_PS%" echo     if ($checked[$i]) { $mark = 'x' }
+>>"%PICK_PS%" echo     $line = '   [' + $mark + '] ' + $id.Substring($id.IndexOf(':') + 1)
+>>"%PICK_PS%" echo     if ($i -eq $cur) { [Console]::WriteLine(' * ' + $line) } else { [Console]::WriteLine('   ' + $line) }
+>>"%PICK_PS%" echo   }
+>>"%PICK_PS%" echo   [Console]::WriteLine('')
+>>"%PICK_PS%" echo   $opt = @('Select all', 'Deselect all', 'Delete previous skills and plugins')
+>>"%PICK_PS%" echo   for ($j = 0; $j -lt 3; $j++) {
+>>"%PICK_PS%" echo     $k = $n + $j
+>>"%PICK_PS%" echo     $mark = ' '
+>>"%PICK_PS%" echo     if ($j -eq 2 -and $clean) { $mark = 'x' }
+>>"%PICK_PS%" echo     $line = '   [' + $mark + '] ' + $opt[$j]
+>>"%PICK_PS%" echo     if ($k -eq $cur) { [Console]::WriteLine(' * ' + $line) } else { [Console]::WriteLine('   ' + $line) }
+>>"%PICK_PS%" echo   }
+>>"%PICK_PS%" echo   $k = $n + 3
+>>"%PICK_PS%" echo   if ($k -eq $cur) { [Console]::WriteLine(' *   [ Install ]') } else { [Console]::WriteLine('     [ Install ]') }
+>>"%PICK_PS%" echo   [Console]::WriteLine('')
+>>"%PICK_PS%" echo   [Console]::WriteLine('  Up/Down move  Space toggle  A all  N none  C clean  Enter install')
+>>"%PICK_PS%" echo }
+>>"%PICK_PS%" echo while ($true) {
+>>"%PICK_PS%" echo   Draw
+>>"%PICK_PS%" echo   $key = [Console]::ReadKey($true)
+>>"%PICK_PS%" echo   $k = $key.Key
+>>"%PICK_PS%" echo   if ($k -eq 'UpArrow') { $cur = $cur - 1; if ($cur -lt 0) { $cur = $rows - 1 } }
+>>"%PICK_PS%" echo   elseif ($k -eq 'DownArrow') { $cur = $cur + 1; if ($cur -ge $rows) { $cur = 0 } }
+>>"%PICK_PS%" echo   elseif ($k -eq 'Spacebar') {
+>>"%PICK_PS%" echo     if ($cur -lt $n) { $checked[$cur] = -not $checked[$cur] }
+>>"%PICK_PS%" echo     elseif ($cur -eq $n) { for ($i = 0; $i -lt $n; $i++) { $checked[$i] = $true } }
+>>"%PICK_PS%" echo     elseif ($cur -eq $n + 1) { for ($i = 0; $i -lt $n; $i++) { $checked[$i] = $false } }
+>>"%PICK_PS%" echo     elseif ($cur -eq $n + 2) { $clean = -not $clean }
+>>"%PICK_PS%" echo     elseif ($cur -eq $n + 3) { break }
+>>"%PICK_PS%" echo   }
+>>"%PICK_PS%" echo   elseif ($k -eq 'Enter') { break }
+>>"%PICK_PS%" echo   elseif ($k -eq 'A') { for ($i = 0; $i -lt $n; $i++) { $checked[$i] = $true } }
+>>"%PICK_PS%" echo   elseif ($k -eq 'N') { for ($i = 0; $i -lt $n; $i++) { $checked[$i] = $false } }
+>>"%PICK_PS%" echo   elseif ($k -eq 'C') { $clean = -not $clean }
+>>"%PICK_PS%" echo   elseif ($k -eq 'Escape') { break }
+>>"%PICK_PS%" echo }
+>>"%PICK_PS%" echo $lines = @()
+>>"%PICK_PS%" echo for ($i = 0; $i -lt $n; $i++) { if ($checked[$i]) { $lines += $items[$i] } }
+>>"%PICK_PS%" echo if ($clean) { $lines += 'clean:1' } else { $lines += 'clean:0' }
+>>"%PICK_PS%" echo Save $lines
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PICK_PS%" -Items "%ITEMS_FILE%" -Out "%SEL_FILE%"
+if errorlevel 1 (
+    echo   [WARN] selection prompt failed - installing everything
+    copy /y "%ITEMS_FILE%" "%SEL_FILE%" >nul
+    >>"%SEL_FILE%" echo clean:0
 )
-call :clean_previous
+set "CLEAN_FLAG=0"
+if exist "%SEL_FILE%" findstr /x /c:"clean:1" "%SEL_FILE%" >nul 2>nul
+if not errorlevel 1 set "CLEAN_FLAG=1"
+if "%CLEAN_FLAG%"=="1" (
+    echo   [CLEAN] removing the previous skills and plugins first
+    call :clean_previous
+)
 exit /b 0
+
+rem ============================================================
+rem :pick_items
+rem   The checklist source: one id per line, grouped by prefix.
+rem ============================================================
+:pick_items
+> "%ITEMS_FILE%" echo skill:skill-creator
+>>"%ITEMS_FILE%" echo skill:webapp-testing
+>>"%ITEMS_FILE%" echo skill:cloudflare
+>>"%ITEMS_FILE%" echo skill:stop-slop
+>>"%ITEMS_FILE%" echo skill:human-writing
+>>"%ITEMS_FILE%" echo skill:humanizer
+>>"%ITEMS_FILE%" echo skill:vercel-react-best-practices
+>>"%ITEMS_FILE%" echo skill:understand
+>>"%ITEMS_FILE%" echo skill:design-taste-frontend
+>>"%ITEMS_FILE%" echo skill:context-compression
+>>"%ITEMS_FILE%" echo skill:prompt-engineering-patterns
+>>"%ITEMS_FILE%" echo skill:docx
+>>"%ITEMS_FILE%" echo skill:pdf
+>>"%ITEMS_FILE%" echo skill:xlsx
+>>"%ITEMS_FILE%" echo skill:doc-coauthoring
+>>"%ITEMS_FILE%" echo skill:security-audit
+>>"%ITEMS_FILE%" echo skill:unslop
+>>"%ITEMS_FILE%" echo skill:ppt-design-skill
+>>"%ITEMS_FILE%" echo skill:typeui-fundamentals
+>>"%ITEMS_FILE%" echo skill:modern-web-guidance
+>>"%ITEMS_FILE%" echo skill:ponytail
+>>"%ITEMS_FILE%" echo skill:ascii-art-diagrams
+>>"%ITEMS_FILE%" echo skill:reverse-engineer-anything
+>>"%ITEMS_FILE%" echo skill:brag
+>>"%ITEMS_FILE%" echo plugin:superpowers
+>>"%ITEMS_FILE%" echo plugin:@tarquinen/opencode-dcp
+>>"%ITEMS_FILE%" echo plugin:opencode-wakatime
+>>"%ITEMS_FILE%" echo plugin:opencode-retitle
+>>"%ITEMS_FILE%" echo plugin:@atonev/opencode-short-term-memory
+>>"%ITEMS_FILE%" echo plugin:@firecrawl/opencode
+>>"%ITEMS_FILE%" echo plugin:opencode-see-image
+>>"%ITEMS_FILE%" echo plugin:context-mode
+>>"%ITEMS_FILE%" echo tui:@streetturtle/opencode-current-model
+>>"%ITEMS_FILE%" echo tui:@streetturtle/opencode-current-prompt
+>>"%ITEMS_FILE%" echo tui:opencode-dir-tree-tui
+>>"%ITEMS_FILE%" echo tui:@streetturtle/opencode-session-tokens
+>>"%ITEMS_FILE%" echo tui:opencode-plugin-session-token-summary
+>>"%ITEMS_FILE%" echo tui:opencode-skills-tui
+>>"%ITEMS_FILE%" echo disabled:@bastiangx/opencode-unmoji
+>>"%ITEMS_FILE%" echo disabled:opencode-mermaid-renderer
+>>"%ITEMS_FILE%" echo disabled:@franlol/opencode-md-table-formatter
+>>"%ITEMS_FILE%" echo disabled:@spoons-and-mirrors/subtask2
+>>"%ITEMS_FILE%" echo disabled:opencode-zellij-namer
+exit /b 0
+
+rem ============================================================
+rem :want  "id"
+rem   Returns 0 when the id was selected, 1 otherwise.
+rem   A missing selection file means "everything selected".
+rem ============================================================
+:want
+if not exist "%SEL_FILE%" exit /b 0
+findstr /x /c:"%~1" "%SEL_FILE%" >nul 2>nul
+exit /b
 
 rem ============================================================
 rem :clean_previous
@@ -317,14 +471,20 @@ exit /b 0
 
 rem ============================================================
 rem :install_plugins
-rem   Installs the superpowers package locally, then registers
-rem   plugins through the OpenCode V2 CLI. The CLI accepts only
-rem   npm/Git specs, so the local superpowers path is registered
-rem   separately by :ensure_superpowers_plugin. Fails gracefully.
+rem   Installs the selected plugins. The package cache is warmed
+rem   through "opencode plugin add" in an isolated config dir, so
+rem   the real opencode.json is written ONCE by :write_opencode.
+rem   Calling "opencode plugin add" against the real config made
+rem   the running service reload every plugin on each call, which
+rem   is what made the TUI sit on "Loading plugins..." after a
+rem   reinstall.
 rem ============================================================
 :install_plugins
 call :fix_bom
 
+rem --- superpowers package (npm) ---
+call :want plugin:superpowers
+if errorlevel 1 goto :ip_after_superpowers
 where npm >nul 2>nul
 if errorlevel 1 (
     echo   [WARN] npm not found - skipping superpowers package install
@@ -350,51 +510,113 @@ if errorlevel 1 (
         popd
     )
 )
+:ip_after_superpowers
 
-call :ensure_superpowers_plugin
+rem --- warm the package cache without touching the real config ---
+call :warm_cache
 
-rem --- core ---
-call :plugin_add "@tarquinen/opencode-dcp"
-call :plugin_add "opencode-wakatime"
-
-rem --- sidebar order ---
-rem   The TUI builds ONE render list (packages/tui/src/plugin/context.tsx):
-rem   builtins, then every opencode.json plugin whose features.tui is true,
-rem   then the cli.json entries in file order. Entries are merged by target,
-rem   and a merge keeps the FIRST position, so a package listed in both
-rem   files renders where opencode.json put it.
-rem   Consequence: opencode.json widgets always render above cli.json ones.
-rem   quota and skills-tui both ship a server half, but only quota needs it,
-rem   so skills-tui moves to cli.json (:plugin_remove drops the old entry)
-rem   and lands at the bottom of the list. quota has to stay in
-rem   opencode.json and therefore renders first, above the cli.json block.
-rem   The rest of the order is exact because it is the cli.json order.
-call :plugin_add "opencode-skills-tui"
-call :plugin_remove "opencode-skills-tui"
+rem --- write opencode.json once, then cli.json ---
+call :write_opencode
+call :build_tui_want
 call :cs_enable
-call :plugin_add "opencode-retitle"
-call :plugin_add "@slkiser/opencode-quota"
 
-rem --- context and search ---
-call :plugin_add "@atonev/opencode-short-term-memory"
-call :plugin_add "@firecrawl/opencode"
-call :plugin_add "opencode-see-image"
-call :plugin_add "context-mode"
+exit /b 0
 
-rem --- installed but disabled on purpose ---
-rem   These five export a bare async function as their default, which OpenCode 2
-rem   rejects: "Plugin must export a default definition with an id and an effect
-rem   or setup function". Installing them keeps the package on disk and a "-"
-rem   entry in opencode.json, so they never load. Re-check with
-rem   "opencode plugin check" or by reading the upstream READMEs; once a release
-rem   ships a V2 definition, change the line from :plugin_add_disabled to
-rem   :plugin_add and re-run this script.
-call :plugin_add_disabled "@bastiangx/opencode-unmoji"
-call :plugin_add_disabled "opencode-mermaid-renderer"
-call :plugin_add_disabled "@franlol/opencode-md-table-formatter"
-call :plugin_add_disabled "@spoons-and-mirrors/subtask2"
-call :plugin_add_disabled "opencode-zellij-namer"
+rem ============================================================
+rem :warm_cache
+rem   Download every selected package into the OpenCode npm cache
+rem   by running "opencode plugin add" with OPENCODE_CONFIG_DIR
+rem   pointed at a throwaway directory. The real opencode.json is
+rem   not touched, so a running service does not reload plugins.
+rem ============================================================
+:warm_cache
+where opencode >nul 2>nul
+if errorlevel 1 exit /b 0
+if not exist "%WARM_DIR%" mkdir "%WARM_DIR%"
+> "%WARM_DIR%\opencode.json" echo {"$schema":"https://opencode.ai/config.json","plugins":[]}
+> "%WARM_DIR%\cli.json" echo {"$schema":"https://opencode.ai/v2/cli.json","plugins":[]}
+set "WARM_LIST=@tarquinen/opencode-dcp opencode-wakatime opencode-retitle @atonev/opencode-short-term-memory @firecrawl/opencode opencode-see-image context-mode @streetturtle/opencode-current-model @streetturtle/opencode-current-prompt opencode-dir-tree-tui @streetturtle/opencode-session-tokens opencode-plugin-session-token-summary opencode-skills-tui @bastiangx/opencode-unmoji opencode-mermaid-renderer @franlol/opencode-md-table-formatter @spoons-and-mirrors/subtask2 opencode-zellij-namer"
+for %%s in (%WARM_LIST%) do (
+    call :want plugin:%%s
+    if not errorlevel 1 call :warm_one "%%s"
+    call :want tui:%%s
+    if not errorlevel 1 call :warm_one "%%s"
+    call :want disabled:%%s
+    if not errorlevel 1 call :warm_one "%%s"
+)
+exit /b 0
 
+rem ============================================================
+rem :warm_one  "spec"
+rem   One "opencode plugin add" against the throwaway config dir.
+rem ============================================================
+:warm_one
+setlocal
+set "OPENCODE_CONFIG_DIR=%WARM_DIR%"
+call opencode plugin add "%~1" >nul 2>nul
+endlocal
+exit /b 0
+
+rem ============================================================
+rem :write_opencode
+rem   Rewrite the plugins array of opencode.json in one pass:
+rem   selected server plugins stay enabled, selected disabled
+rem   plugins become "-spec", everything else from this pack is
+rem   dropped. Foreign entries are kept in front.
+rem ============================================================
+:write_opencode
+set "WO_PS=%WORK%\write-opencode.ps1"
+> "%WO_PS%" echo $ErrorActionPreference = 'Stop'
+>>"%WO_PS%" echo $enc = New-Object System.Text.UTF8Encoding($false)
+>>"%WO_PS%" echo $sel = Join-Path '%WORK%' 'selection.txt'
+>>"%WO_PS%" echo $cfg = Join-Path '%OC_DIR%' 'opencode.json'
+>>"%WO_PS%" echo $known = @('~/.config/opencode/node_modules/superpowers','@tarquinen/opencode-dcp','opencode-wakatime','opencode-retitle','@slkiser/opencode-quota','@atonev/opencode-short-term-memory','@firecrawl/opencode','opencode-see-image','context-mode','@streetturtle/opencode-current-model','@streetturtle/opencode-current-prompt','opencode-dir-tree-tui','@streetturtle/opencode-session-tokens','opencode-plugin-session-token-summary','opencode-skills-tui','-@bastiangx/opencode-unmoji','-opencode-mermaid-renderer','-@franlol/opencode-md-table-formatter','-@spoons-and-mirrors/subtask2','-opencode-zellij-namer')
+>>"%WO_PS%" echo $ids = @()
+>>"%WO_PS%" echo if (Test-Path -LiteralPath $sel) { $ids = @(Get-Content -LiteralPath $sel) }
+>>"%WO_PS%" echo if (Test-Path -LiteralPath $cfg) { $c = Get-Content -LiteralPath $cfg -Raw ^| ConvertFrom-Json } else { $c = [pscustomobject]@{ '$schema' = 'https://opencode.ai/config.json' } }
+>>"%WO_PS%" echo if (-not $c.PSObject.Properties['plugins']) { $c ^| Add-Member -NotePropertyName plugins -NotePropertyValue @() -Force }
+>>"%WO_PS%" echo $others = @()
+>>"%WO_PS%" echo foreach ($e in @($c.plugins)) { $n = if ($e -is [string]) { $e } else { $e.package }; if ($known -contains $n) { continue }; $others += $e }
+>>"%WO_PS%" echo $want = @()
+>>"%WO_PS%" echo foreach ($id in $ids) {
+>>"%WO_PS%" echo   $t = $id.Trim()
+>>"%WO_PS%" echo   if ($t -eq 'plugin:superpowers') { $want += '~/.config/opencode/node_modules/superpowers' }
+>>"%WO_PS%" echo   elseif ($t.StartsWith('plugin:')) { $want += $t.Substring(7) }
+>>"%WO_PS%" echo   elseif ($t.StartsWith('disabled:')) { $want += '-' + $t.Substring(9) }
+>>"%WO_PS%" echo }
+>>"%WO_PS%" echo $next = @($others) + @($want)
+>>"%WO_PS%" echo $old = (@($c.plugins) ^| ForEach-Object { if ($_ -is [string]) { $_ } else { $_.package } }) -join ';'
+>>"%WO_PS%" echo $new = (@($next) ^| ForEach-Object { if ($_ -is [string]) { $_ } else { $_.package } }) -join ';'
+>>"%WO_PS%" echo if ($old -eq $new) { Write-Output 'SKIP'; exit 0 }
+>>"%WO_PS%" echo $c.plugins = $next
+>>"%WO_PS%" echo [System.IO.File]::WriteAllText($cfg, ($c ^| ConvertTo-Json -Depth 32), $enc)
+>>"%WO_PS%" echo Write-Output 'WRITTEN'
+powershell -NoProfile -ExecutionPolicy Bypass -File "%WO_PS%"
+if errorlevel 1 (
+    echo   [WARN] could not write opencode.json
+    set "EXITCODE=1"
+)
+exit /b 0
+
+rem ============================================================
+rem :build_tui_want
+rem   Write the selected TUI widgets to %TUIWANT_FILE% in the
+rem   canonical sidebar order, which :cs_enable then applies.
+rem ============================================================
+:build_tui_want
+> "%TUIWANT_FILE%" type nul
+call :want tui:@streetturtle/opencode-current-model
+if not errorlevel 1 >>"%TUIWANT_FILE%" echo @streetturtle/opencode-current-model
+call :want tui:@streetturtle/opencode-current-prompt
+if not errorlevel 1 >>"%TUIWANT_FILE%" echo @streetturtle/opencode-current-prompt
+call :want tui:opencode-dir-tree-tui
+if not errorlevel 1 >>"%TUIWANT_FILE%" echo opencode-dir-tree-tui
+call :want tui:@streetturtle/opencode-session-tokens
+if not errorlevel 1 >>"%TUIWANT_FILE%" echo @streetturtle/opencode-session-tokens
+call :want tui:opencode-plugin-session-token-summary
+if not errorlevel 1 >>"%TUIWANT_FILE%" echo opencode-plugin-session-token-summary
+call :want tui:opencode-skills-tui
+if not errorlevel 1 >>"%TUIWANT_FILE%" echo opencode-skills-tui
 exit /b 0
 
 rem ============================================================
@@ -402,7 +624,7 @@ rem :fix_bom
 rem   OpenCode writes its JSON with a UTF-8 BOM and then refuses
 rem   to parse a config that starts with one: "Invalid global
 rem   configuration". Rewrite opencode.json and cli.json without
-rem   the BOM so "opencode plugin add" works. Content is kept
+rem   the BOM so the config stays readable. Content is kept
 rem   byte-for-byte apart from the leading mark.
 rem ============================================================
 :fix_bom
@@ -417,23 +639,25 @@ rem ============================================================
 rem :cs_enable
 rem   OpenCode loads TUI-only plugins from cli.json, so the pure
 rem   "./tui" packages cannot be added with "opencode plugin add".
-rem   This does not only append: it rewrites cli.json so these
-rem   packages sit in exactly the order listed, which is the order
-rem   they render in the sidebar. Entries not in the list keep
-rem   their relative order and stay in front.
+rem   This rewrites cli.json so the selected widgets sit in the
+rem   exact order listed in tui-want.txt, which is the order they
+rem   render in the sidebar. Known widgets that were not selected
+rem   are dropped. Foreign entries keep their order and stay in front.
 rem   The list is deliberately short: reconciliation resolves every
 rem   entry at startup, and each resolution costs seconds.
 rem ============================================================
 :cs_enable
 set "CS_ENABLE_PS=%WORK%\cs-enable.ps1"
 > "%CS_ENABLE_PS%" echo $p = Join-Path '%OC_DIR%' 'cli.json';
->>"%CS_ENABLE_PS%" echo $want = @('@streetturtle/opencode-current-model','@streetturtle/opencode-current-prompt','@streetturtle/opencode-session-tokens','opencode-plugin-session-token-summary','opencode-skills-tui');
+>>"%CS_ENABLE_PS%" echo $known = @('@streetturtle/opencode-current-model','@streetturtle/opencode-current-prompt','opencode-dir-tree-tui','@streetturtle/opencode-session-tokens','opencode-plugin-session-token-summary','opencode-skills-tui');
+>>"%CS_ENABLE_PS%" echo $want = @();
+>>"%CS_ENABLE_PS%" echo $wf = Join-Path '%WORK%' 'tui-want.txt';
+>>"%CS_ENABLE_PS%" echo if (Test-Path -LiteralPath $wf) { $want = @(Get-Content -LiteralPath $wf ^| Where-Object { $_.Trim() -ne '' } ^| ForEach-Object { $_.Trim() }) };
 >>"%CS_ENABLE_PS%" echo if (Test-Path -LiteralPath $p) { $c = Get-Content -LiteralPath $p -Raw ^| ConvertFrom-Json } else { $c = [pscustomobject]@{ '$schema' = 'https://opencode.ai/v2/cli.json' } };
 >>"%CS_ENABLE_PS%" echo if (-not $c.PSObject.Properties['plugins']) { $c ^| Add-Member -NotePropertyName plugins -NotePropertyValue @() -Force };
 >>"%CS_ENABLE_PS%" echo function Base([string]$s) { $t = $s; if ($t.StartsWith('-')) { $t = $t.Substring(1) }; if ($t.StartsWith('./') -or $t.StartsWith('/') -or $t.StartsWith('~')) { return $t }; $i = $t.IndexOf('@', 1); if ($i -gt 0) { $t = $t.Substring(0, $i) }; return $t };
->>"%CS_ENABLE_PS%" echo $base = @($want ^| ForEach-Object { Base $_ });
 >>"%CS_ENABLE_PS%" echo $others = @();
->>"%CS_ENABLE_PS%" echo foreach ($e in @($c.plugins)) { $n = if ($e -is [string]) { $e } else { $e.package }; if ($base -contains (Base $n)) { continue }; $others += $e };
+>>"%CS_ENABLE_PS%" echo foreach ($e in @($c.plugins)) { $n = if ($e -is [string]) { $e } else { $e.package }; if ($known -contains (Base $n)) { continue }; $others += $e };
 >>"%CS_ENABLE_PS%" echo $next = @($others) + @($want);
 >>"%CS_ENABLE_PS%" echo $old = (@($c.plugins) ^| ForEach-Object { if ($_ -is [string]) { $_ } else { $_.package } }) -join ';';
 >>"%CS_ENABLE_PS%" echo $new = (@($next) ^| ForEach-Object { if ($_ -is [string]) { $_ } else { $_.package } }) -join ';';
@@ -447,127 +671,6 @@ if errorlevel 1 (
     echo   [WARN] could not order the TUI plugins in cli.json
     set "EXITCODE=1"
 )
-exit /b 0
-
-rem ============================================================
-rem :plugin_add  "spec"
-rem   Register one npm/Git plugin with the OpenCode V2 CLI.
-rem   Falls back to writing opencode.json if CLI unavailable/fails.
-rem ============================================================
-:plugin_add
-set "PSPEC=%~1"
-where opencode >nul 2>nul
-if not errorlevel 1 (
-    call opencode plugin add "%PSPEC%" 2>nul
-    if not errorlevel 1 (
-        echo   [OK] plugin registered via CLI: %PSPEC%
-        exit /b 0
-    )
-)
-rem fallback: ensure in opencode.json
-powershell -NoProfile -Command "$spec='%PSPEC%'; $dir='%OC_DIR%'; $files=@((Join-Path $dir 'opencode.json'),(Join-Path $dir 'opencode.jsonc')); foreach($f in $files){ if((Test-Path -LiteralPath $f) -and ((Get-Content -LiteralPath $f -Raw) -match [regex]::Escape($spec))){ Write-Output 'SKIP'; exit 0 } }; $p=Join-Path $dir 'opencode.json'; if(Test-Path -LiteralPath $p){ try { $raw=Get-Content -LiteralPath $p -Raw; $c=$raw | ConvertFrom-Json } catch { $c=[pscustomobject]@{ '$schema'='https://opencode.ai/config.json' } } } else { $c=[pscustomobject]@{ '$schema'='https://opencode.ai/config.json' } }; if(-not $c.PSObject.Properties['plugins']){ $c | Add-Member -NotePropertyName plugins -NotePropertyValue @() -Force }; $list=@($c.plugins); if($list -notcontains $spec){ $list += $spec }; $c.plugins=$list; $enc=New-Object System.Text.UTF8Encoding($false); [System.IO.File]::WriteAllText($p,($c | ConvertTo-Json -Depth 20),$enc); Write-Output 'ADDED'"
-if errorlevel 1 (
-    echo   [WARN] could not register plugin %PSPEC% in opencode.json
-    set "EXITCODE=1"
-    exit /b 1
-)
-echo   [OK] plugin added to opencode.json: %PSPEC%
-exit /b 0
-
-rem ============================================================
-rem :plugin_add_disabled  "spec"
-rem   Install a plugin, then record it as "-spec" so the server skips it.
-rem   The "-" form still names the package, which keeps the install and the
-rem   descriptor in place for a future V2 release.
-rem ============================================================
-:plugin_add_disabled
-call :plugin_add "%~1"
-set "PDS_STATUS=!errorlevel!"
-call :plugin_disable "%~1"
-if "!PDS_STATUS!"=="0" exit /b 0
-exit /b 1
-
-rem ============================================================
-rem :plugin_disable  "spec"
-rem   Turn "spec" into the disabled "-spec" entry in opencode.json.
-rem   The PowerShell body lives in a file: a "-Command" string reaches
-rem   PowerShell with quotes eaten by cmd, which breaks the syntax.
-rem ============================================================
-:plugin_disable
-set "DSPEC=%~1"
-set "DPS_FILE=%WORK%\plugin-disable.ps1"
-> "%DPS_FILE%" echo param([string]$Target)
->>"%DPS_FILE%" echo $ErrorActionPreference = 'Stop'
->>"%DPS_FILE%" echo $spec = '-' + $Target
->>"%DPS_FILE%" echo $p = Join-Path '%OC_DIR%' 'opencode.json'
->>"%DPS_FILE%" echo if (-not (Test-Path -LiteralPath $p)) { Write-Output 'ABSENT'; exit 0 }
->>"%DPS_FILE%" echo $c = Get-Content -LiteralPath $p -Raw ^| ConvertFrom-Json
->>"%DPS_FILE%" echo $entries = @($c.plugins)
->>"%DPS_FILE%" echo $keep = @($entries ^| Where-Object { $n = if ($_ -is [string]) { $_ } else { $_.package }; $n -ne $Target -and $n -ne $spec })
->>"%DPS_FILE%" echo $names = @($keep ^| ForEach-Object { if ($_ -is [string]) { $_ } else { $_.package } })
->>"%DPS_FILE%" echo if ($names -contains $spec) { Write-Output 'SKIP'; exit 0 }
->>"%DPS_FILE%" echo $c.plugins = @($keep) + $spec
->>"%DPS_FILE%" echo $enc = New-Object System.Text.UTF8Encoding($false)
->>"%DPS_FILE%" echo [System.IO.File]::WriteAllText($p, ($c ^| ConvertTo-Json -Depth 32), $enc)
->>"%DPS_FILE%" echo Write-Output 'DISABLED'
-set "DPS_OUT="
-for /f "usebackq delims=" %%a in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%DPS_FILE%" -Target "%DSPEC%" 2^>nul`) do set "DPS_OUT=%%a"
-if not defined DPS_OUT (
-    echo   [WARN] could not mark %DSPEC% as disabled in opencode.json
-    set "EXITCODE=1"
-    exit /b 0
-)
-echo   [OK] %DSPEC%: !DPS_OUT!
-exit /b 0
-
-rem ============================================================
-rem :plugin_remove  "spec"
-rem   Drop "spec" and its "-spec" form from opencode.json, so the
-rem   package is declared in one file only. TUI widgets belong in
-rem   cli.json: an entry present in both files is merged by target
-rem   and keeps the opencode.json position, which would drag it to
-rem   the wrong place in the sidebar.
-rem ============================================================
-:plugin_remove
-set "RSPEC=%~1"
-set "RPS_FILE=%WORK%\plugin-remove.ps1"
-> "%RPS_FILE%" echo param([string]$Target)
->>"%RPS_FILE%" echo $ErrorActionPreference = 'Stop'
->>"%RPS_FILE%" echo $spec = '-' + $Target
->>"%RPS_FILE%" echo $p = Join-Path '%OC_DIR%' 'opencode.json'
->>"%RPS_FILE%" echo if (-not (Test-Path -LiteralPath $p)) { Write-Output 'ABSENT'; exit 0 }
->>"%RPS_FILE%" echo $c = Get-Content -LiteralPath $p -Raw ^| ConvertFrom-Json
->>"%RPS_FILE%" echo $entries = @($c.plugins)
->>"%RPS_FILE%" echo $keep = @($entries ^| Where-Object { $n = if ($_ -is [string]) { $_ } else { $_.package }; $n -ne $Target -and $n -ne $spec })
->>"%RPS_FILE%" echo if ($keep.Count -eq $entries.Count) { Write-Output 'SKIP'; exit 0 }
->>"%RPS_FILE%" echo $c.plugins = @($keep)
->>"%RPS_FILE%" echo $enc = New-Object System.Text.UTF8Encoding($false)
->>"%RPS_FILE%" echo [System.IO.File]::WriteAllText($p, ($c ^| ConvertTo-Json -Depth 32), $enc)
->>"%RPS_FILE%" echo Write-Output 'REMOVED'
-set "RPS_OUT="
-for /f "usebackq delims=" %%a in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%RPS_FILE%" -Target "%RSPEC%" 2^>nul`) do set "RPS_OUT=%%a"
-if not defined RPS_OUT (
-    echo   [WARN] could not remove %RSPEC% from opencode.json
-    set "EXITCODE=1"
-    exit /b 0
-)
-echo   [OK] %RSPEC%: !RPS_OUT!
-exit /b 0
-
-rem ============================================================
-rem :ensure_superpowers_plugin
-rem   Ensures the local superpowers path is registered in a
-rem   global config file. The CLI cannot register local paths, so
-rem   opencode.json is edited only if neither config has it yet.
-rem ============================================================
-:ensure_superpowers_plugin
-powershell -NoProfile -Command "$spec='~/.config/opencode/node_modules/superpowers'; $dir='%OC_DIR%'; $p=Join-Path $dir 'opencode.json'; $files=@($p,(Join-Path $dir 'opencode.jsonc')); $found=$false; foreach($f in $files){ if((Test-Path -LiteralPath $f) -and ((Get-Content -LiteralPath $f -Raw) -match [regex]::Escape($spec))){ $found=$true } }; if($found){ Write-Output 'SKIP'; exit 0 }; if(Test-Path -LiteralPath $p){ $c=Get-Content -LiteralPath $p -Raw | ConvertFrom-Json } else { $c=[pscustomobject]@{ '$schema'='https://opencode.ai/config.json' } }; if(-not $c.PSObject.Properties['plugins']){ $c | Add-Member -NotePropertyName plugins -NotePropertyValue @() -Force }; $list=@($c.plugins); if($list -notcontains $spec){ $list += $spec }; $c.plugins=$list; $enc=New-Object System.Text.UTF8Encoding($false); [System.IO.File]::WriteAllText($p,($c | ConvertTo-Json -Depth 20),$enc); Write-Output 'ADDED'"
-if errorlevel 1 (
-    echo   [WARN] could not register superpowers plugin entry
-    set "EXITCODE=1"
-    exit /b 1
-)
-echo   [OK] superpowers plugin registered
 exit /b 0
 
 rem ============================================================
