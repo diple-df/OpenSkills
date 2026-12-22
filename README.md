@@ -147,14 +147,14 @@ Stitch MCP server, which this script does not register; add them yourself from
 
 ### Instruction packs
 
-Appended to the global `AGENTS.md` as managed blocks that are replaced on every
+Appended to the global `AGENTS.md` as a managed block that is replaced on every
 run, leaving your own rules untouched:
 
-- Global OpenCode policy (GitHub and remote-action rules, context usage)
-- Non-interactive shell strategy for headless agent sessions
+- Global OpenCode policy (GitHub and remote-action rules)
 
-Karpathy guidance used to be merged into `AGENTS.md`; it is now neither merged
-nor installed as a skill, because `ponytail` covers the same ground.
+The non-interactive shell strategy that used to be merged into `AGENTS.md` is no
+longer installed. Karpathy guidance used to be merged into `AGENTS.md`; it is now
+neither merged nor installed as a skill, because `ponytail` covers the same ground.
 
 ### Plugins
 

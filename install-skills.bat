@@ -115,9 +115,6 @@ call :install_plugins
 
 rem --- ai-memory is no longer installed by this pack ---
 
-rem --- shell non-interactive strategy (merged into AGENTS.md) ---
-call :install_shell_strategy
-
 echo.
 echo ============================================
 echo   Summary
@@ -427,7 +424,7 @@ rem ============================================================
 :install_policy
 setlocal DisableDelayedExpansion
 set "POLICY=%OC_DIR%\AGENTS.md"
-powershell -NoProfile -Command "$p='%POLICY%'; $c=if(Test-Path -LiteralPath $p){Get-Content -LiteralPath $p -Raw}else{''}; if($c -match 'OPENCODE-MANAGED-POLICY:START'){Write-Output 'SKIP'; exit 0}; $b=@('','<!-- OPENCODE-MANAGED-POLICY:START -->','## Global OpenCode Policy','','### GitHub and remote actions','- Do not run git push, create pull requests, issues, releases, or publish artifacts without direct user request.','- Do not suggest GitHub remote actions as an automatic next step.','- Local workflow commits are allowed when part of the task.','','### Efficient context usage','- Keep ordinary responses concise, while keeping plans, code, errors, verification results, and required process steps complete.','- Do not reread already established context unless new evidence or the current task requires it.','- Read only files relevant to the current task.','- Delegate broad, independent exploration when that reduces context usage.','- Do not start research workflows unless relevant to the request.','','### Quality workflow','- Keep the full Superpowers workflow active, including brainstorming, planning, TDD, debugging, review, verification, and justified subagent use.','- Direct user instructions take precedence over these defaults.','<!-- OPENCODE-MANAGED-POLICY:END -->'); Add-Content -LiteralPath $p -Value $b -Encoding UTF8; exit 0"
+powershell -NoProfile -Command "$p='%POLICY%'; $c=if(Test-Path -LiteralPath $p){Get-Content -LiteralPath $p -Raw}else{''}; if($c -match 'OPENCODE-MANAGED-POLICY:START'){Write-Output 'SKIP'; exit 0}; $b=@('<!-- OPENCODE-MANAGED-POLICY:START -->','## Global OpenCode Policy','','### GitHub and remote actions','- Do not run git push, create pull requests, issues, releases, or publish artifacts without direct user request.','- Do not suggest GitHub remote actions as an automatic next step.','- Local workflow commits are allowed when part of the task.','<!-- OPENCODE-MANAGED-POLICY:END -->'); Add-Content -LiteralPath $p -Value $b -Encoding UTF8; exit 0"
 if errorlevel 1 (
     echo   [ERROR] could not write global AGENTS.md policy
     endlocal & set "EXITCODE=1" & exit /b 1
@@ -703,30 +700,3 @@ if errorlevel 1 (
     set "EXITCODE=1"
 )
 exit /b 0
-
-rem ============================================================
-rem :install_shell_strategy
-rem   Downloads the shell non-interactive strategy and merges it
-rem   into the global AGENTS.md. V2 ignores the "instructions"
-rem   config field, but always loads AGENTS.md.
-rem ============================================================
-:install_shell_strategy
-setlocal DisableDelayedExpansion
-set "SS_URL=https://raw.githubusercontent.com/JRedeker/opencode-shell-strategy/master/shell_strategy.md"
-set "SS_DIR=%OC_DIR%\instructions"
-set "SS_FILE=%SS_DIR%\shell-strategy.md"
-
-if not exist "%SS_DIR%" mkdir "%SS_DIR%"
-curl -L -s --fail -o "%SS_FILE%" "%SS_URL%"
-if errorlevel 1 (
-    echo   [WARN] download failed: shell-strategy
-    endlocal & set "EXITCODE=1" & exit /b 1
-)
-
-powershell -NoProfile -Command "$a='%OC_DIR%\AGENTS.md'; $f='%SS_FILE%'; $c=if(Test-Path -LiteralPath $a){Get-Content -LiteralPath $a -Raw -Encoding UTF8}else{''}; if($c -match 'OPENCODE-MANAGED:shell-strategy:START'){Write-Output 'SKIP'; exit 0}; $body=Get-Content -LiteralPath $f -Raw -Encoding UTF8; $b=@('','<!-- OPENCODE-MANAGED:shell-strategy:START -->','',$body,'','<!-- OPENCODE-MANAGED:shell-strategy:END -->'); Add-Content -LiteralPath $a -Value $b -Encoding UTF8; Write-Output 'ADDED'"
-if errorlevel 1 (
-    echo   [WARN] could not append shell-strategy to AGENTS.md
-    endlocal & set "EXITCODE=1" & exit /b 1
-)
-echo   [OK] shell-strategy merged into AGENTS.md
-endlocal & exit /b 0
